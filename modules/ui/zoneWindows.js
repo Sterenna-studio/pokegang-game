@@ -3358,7 +3358,7 @@ function executeCombat(expectedSequenceId = null) {
   const reward = result.attackerWin
     ? Math.min(globalThis.MAX_COMBAT_REWARD, globalThis.randInt(trainerReward[0], trainerReward[1]))
     : 0;
-  const repGain = globalThis.getCombatRepGain(spawnWithZone.trainerKey || spawnWithZone.trainer?.sprite, result.attackerWin);
+  const repGain = globalThis.getCombatRepGain(spawnWithZone.trainerKey || spawnWithZone.trainer?.sprite, result.attackerWin, spawnWithZone.initiatedBy);
 
   globalThis.applyCombatResult({ win: result.attackerWin, reward, repGain, tier: combat.tier }, teamIds, spawnWithZone);
   if (!combatSequences.isActive(combat.sequence) || currentCombat !== combat) return;
@@ -3770,7 +3770,7 @@ function executeEventBattle(expectedSequenceId = null) {
     const win = battle.win;
     const boostedReward = [trainerData.reward[0] * 4, trainerData.reward[1] * 4];
     const reward = win ? Math.min(globalThis.MAX_COMBAT_REWARD, globalThis.randInt(boostedReward[0], boostedReward[1])) : 0;
-    const repGain = globalThis.getCombatRepGain(eventDef.trainerKey, win);
+    const repGain = globalThis.getCombatRepGain(eventDef.trainerKey, win, 'player');
     const spawnData = {
       zoneId, isSpecial: true, trainerKey: eventDef.trainerKey, trainer: trainerData,
       event: eventDef, combatMode: 'event', initiatedBy: 'player',

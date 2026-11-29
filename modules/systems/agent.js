@@ -503,7 +503,7 @@ function _applyResolvedAgentCombat(zoneId, spawnObj, combatAgents, result, conte
   const reward     = result.attackerWin
     ? Math.min(globalThis.MAX_COMBAT_REWARD, globalThis.randInt(rewardRange[0], rewardRange[1]))
     : 0;
-  const repGain    = globalThis.getCombatRepGain(trainerData.trainerKey || trainerData.trainer?.sprite, result.attackerWin);
+  const repGain    = globalThis.getCombatRepGain(trainerData.trainerKey || trainerData.trainer?.sprite, result.attackerWin, trainerData.initiatedBy);
   const mainAgent  = combatAgents[0];
   const trainerName = trainer.fr || trainer.en || trainerData.trainerKey || 'dresseur';
 
@@ -1112,7 +1112,7 @@ function _bossAutoCombat(zoneId, spawnObj) {
     const reward     = result.attackerWin
       ? Math.min(globalThis.MAX_COMBAT_REWARD, globalThis.randInt(rewardRange[0], rewardRange[1]))
       : 0;
-    const repGain    = globalThis.getCombatRepGain(spawnObj.trainerKey || trainer.sprite, result.attackerWin);
+    const repGain    = globalThis.getCombatRepGain(spawnObj.trainerKey || trainer.sprite, result.attackerWin, 'boss-auto');
     const trainerName = trainer.fr || trainer.en || spawnObj.trainerKey || 'Dresseur';
     const _bgTier    = globalThis._getDifficultyTier?.(result.attackerPower, result.defenderPower);
 

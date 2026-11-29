@@ -584,7 +584,7 @@ function tryCapture(zoneId, speciesEN, bonusPotential = 0, spawnCtx = {}) { retu
 // ════════════════════════════════════════════════════════════════
 
 // Rep par combat : +1 dresseur normal / +10 spécial (arène, Elite 4, persos d'histoire) / -5 en cas de défaite
-function getCombatRepGain(trainerKey, win) { return globalThis._zsys_getCombatRepGain(trainerKey, win); }
+function getCombatRepGain(trainerKey, win, initiatedBy) { return globalThis._zsys_getCombatRepGain(trainerKey, win, initiatedBy); }
 
 function getTeamPower(pokemonIds) {
   let power = 0;

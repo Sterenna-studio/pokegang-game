@@ -872,9 +872,26 @@ function _typeCoverageMult(playerPks, enemyPks) {
   return Math.min(1.4, Math.max(0.7, raw));
 }
 
-// Rep par combat : +1 dresseur normal / +10 spécial (arène, Elite 4, persos d'histoire) / -5 en cas de défaite
-function getCombatRepGain(trainerKey, win) {
-  if (!win) return -5;
+// ── Qui peut perdre de la réputation sur une défaite ─────────────
+// `initiatedBy` (posé par chaque point d'entrée de combat) décide, de façon
+// explicite plutôt que par accident de chemin d'appel :
+//   'player'    combat lancé par le joueur (dresseur, raid, arène, PNJ d'événement) → -5
+//   'agent'     combat automatique d'un Agent (zone ouverte, fermée, rattrapage hors ligne) → 0
+//   'boss-auto' combat automatique du Boss posté dans une zone → 0
+//   autre / absent (système, simulation)                                              → 0
+// Un Agent qui perd paie déjà par ses compteurs de défaites, son énergie, la prison
+// et le temps perdu ; l'automatisation ne doit jamais éroder la progression globale
+// (et donc faire repasser une zone sous son seuil de réputation).
+const REP_LOSS_INITIATORS = new Set(['player']);
+
+function canLoseReputation(initiatedBy) {
+  return REP_LOSS_INITIATORS.has(initiatedBy);
+}
+
+// Rep par combat : +1 dresseur normal / +10 spécial (arène, Elite 4, persos d'histoire) /
+// -5 en cas de défaite d'un combat lancé par le joueur, 0 pour les autres (cf. ci-dessus).
+function getCombatRepGain(trainerKey, win, initiatedBy = 'player') {
+  if (!win) return canLoseReputation(initiatedBy) ? -5 : 0;
   return globalThis.SPECIAL_TRAINER_KEYS.has(trainerKey) ? 10 : 1;
 }
 
@@ -1021,8 +1038,14 @@ function applyCombatResult(result, playerTeamIds, trainerData, context = {}) {
       }
     }
   } else {
-    state.gang.reputation = Math.max(0, state.gang.reputation + result.repGain);
-    EventBus.emit(EVENTS.REP_CHANGED, { delta: result.repGain, newTotal: state.gang.reputation });
+    // Filet de sécurité : même si un appelant passe un repGain négatif, seul un
+    // combat lancé par le joueur peut réellement retirer de la réputation.
+    const repLoss = canLoseReputation(trainerData.initiatedBy) ? Math.min(0, result.repGain || 0) : 0;
+    if (repLoss !== 0) {
+      const prevRep = state.gang.reputation;
+      state.gang.reputation = Math.max(0, prevRep + repLoss);
+      EventBus.emit(EVENTS.REP_CHANGED, { delta: state.gang.reputation - prevRep, newTotal: state.gang.reputation });
+    }
     for (const id of playerTeamIds) {
       const p = globalThis.pokemonById?.(id) ?? state.pokemons.find(pk => pk.id === id);
       if (p) {
@@ -1423,6 +1446,7 @@ Object.assign(globalThis, {
   _zsys_investInZone:                 investInZone,
   _zsys_tryCapture:                   tryCapture,
   _zsys_getCombatRepGain:             getCombatRepGain,
+  _zsys_canLoseReputation:            canLoseReputation,
   _zsys_resolveCombat:                resolveCombat,
   _zsys_applyCombatResult:            applyCombatResult,
   _zsys_checkForNewlyUnlockedZones:   checkForNewlyUnlockedZones,
