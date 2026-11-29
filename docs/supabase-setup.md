@@ -68,11 +68,43 @@ silently until the function is live.
 
 Enable the auth providers you want in Supabase Authentication. The current UI uses email/password:
 
-- sign up: `auth.signUp({ email, password })`
+- sign up: `auth.signUp({ email, password, options: { emailRedirectTo } })`
 - sign in: `auth.signInWithPassword({ email, password })`
 - sign out: `auth.signOut()`
 
 If email confirmations are enabled, new users may need to confirm their email before login works.
+
+### Confirmation e-mail redirect (must be configured in the Dashboard too)
+
+`signUp` passes an explicit `emailRedirectTo` computed by
+`modules/systems/authRedirect.js` (`resolveAuthRedirectUrl()`):
+
+| Page the player signs up from | Confirmation link returns to |
+|---|---|
+| `pokegang.sterenna.fr` | `https://pokegang.sterenna.fr/` |
+| itch.io iframe or any unknown host | `https://pokegang.sterenna.fr/` |
+| `lab.sterenna.fr` (QA) | `https://lab.sterenna.fr/` |
+| `localhost`, `127.0.0.1`, `*.localhost` | the current origin (any port) |
+
+Without `emailRedirectTo`, Supabase uses the project's **Site URL**; a project left on its
+default points that at `http://localhost:3000`, which is how a player received a
+confirmation link to localhost. The code now always names a target, but Supabase only
+honours it if it is allow-listed, and silently falls back to the Site URL otherwise.
+So, **in the Supabase Dashboard** (Authentication → URL Configuration), for **every**
+project that serves PokéGang accounts (the web project and the dedicated itch project):
+
+1. **Site URL** = `https://pokegang.sterenna.fr/` (never localhost).
+2. **Redirect URLs** must contain:
+   - `https://pokegang.sterenna.fr/**`
+   - `https://lab.sterenna.fr/**` (QA previews)
+   - `http://localhost:*/**` and `http://127.0.0.1:*/**` (local development only; leave them
+     out of a production-only project if you do not want dev sign-ups).
+3. Check the *Confirm signup* e-mail template still uses `{{ .ConfirmationURL }}` (not a
+   hand-written `http://localhost…` link).
+
+Note: the client is created with `detectSessionInUrl: false`, so after confirming, the player
+lands on the game and signs in once with their password; the session is not auto-created
+from the link.
 
 ## 5. Smoke test
 

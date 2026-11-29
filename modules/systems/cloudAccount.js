@@ -11,6 +11,7 @@
 import { initNitroBridge, redirectToNitroLogin } from '../nitro/nitro-bridge.js';
 import { esc as _esc } from '../core/escape.js';
 import { buildVivariumResidents, buildVivariumCameoPool, buildVivariumBackgroundData } from './vivariumSnapshot.js';
+import { resolveAuthRedirectUrl } from './authRedirect.js';
 
 let cloudContext = {};
 
@@ -273,7 +274,13 @@ async function supaSignIn(email, password) {
 
 async function supaSignUp(email, password) {
   if (!_supabase) return { error: _t('Supabase non configuré', 'Supabase is not configured') };
-  const { data, error } = await _supabase.auth.signUp({ email, password });
+  // Cible explicite du lien de confirmation : sans elle Supabase utilise le
+  // « Site URL » du Dashboard (cf. authRedirect.js), qui peut être localhost.
+  const { data, error } = await _supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: resolveAuthRedirectUrl() },
+  });
   if (error) return { error: error.message };
   return { data };
 }
