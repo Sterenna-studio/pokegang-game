@@ -3,6 +3,7 @@
 import { SHOWCASE_SLOTS } from '../data/game-config-data.js';
 import { UNLOCKABLE_TABS } from '../data/tab-unlocks-data.js';
 import { reconcileHoennStoryUnlocks } from '../modules/systems/hoennUnlocks.js';
+import { teamSlotsForLevel } from '../modules/systems/agentSlots.js';
 
 // Ancien incubateur du Marché (retiré) : prix de base et plafond, pour rembourser.
 const INCUBATOR_BASE_COST = 15000;
@@ -610,15 +611,15 @@ export function migrateSave(saved, deps) {
     }
   }
 
-  // ── Agents : slots par rang (v10 → v11) ──────────────────────────────────────────
-  // Avant v11 : slots déterminés par captureCount (0/50/150 → 1/2/3).
-  // Depuis v11 : slots déterminés par rang (grunt=1, sergent=2, lieutenant+=3).
-  // On tronque les équipes pour ne garder que les slots autorisés par le nouveau système.
+  // ── Agents : slots d'équipe ──────────────────────────────────────────────────────
+  // Avant v11 : slots déterminés par captureCount (0/50/150 → 1/2/3). De v11 à la
+  // version actuelle : par rang. Désormais par NIVEAU (agentSlots.js) : tous les
+  // Agents ont au moins autant de slots qu'avant, donc rien n'est retiré ici sauf
+  // une équipe plus longue que ce que permet le niveau (sauvegarde ancienne/corrompue).
   // Les Pokémon retirés ne sont pas supprimés du PC — ils restent dans pokemons[].
   {
-    const _rankSlots = { grunt: 1, sergent: 2 };
     for (const agent of merged.agents) {
-      const maxSlots = _rankSlots[agent.title] ?? 3;
+      const maxSlots = teamSlotsForLevel(agent.level);
       if (Array.isArray(agent.team) && agent.team.length > maxSlots) {
         agent.team = agent.team.slice(0, maxSlots);
       }

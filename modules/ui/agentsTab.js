@@ -5,6 +5,7 @@ import { BOSS_TEAM_SLOTS } from '../../data/game-config-data.js';
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import { deferSimulationUi } from '../core/simulationContext.js';
 import { isOnboardingFreeAgentPending } from '../systems/onboardingFlow.js';
+import { MAX_AGENT_TEAM_SLOTS, describeAgentSlots, slotUnlockLevel } from '../systems/agentSlots.js';
 
 const _esc = s => String(s ?? '').replace(/[&<>"']/g, ch => (
   ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'));
@@ -15,6 +16,7 @@ const _esc = s => String(s ?? '').replace(/[&<>"']/g, ch => (
 const _topBar = () => EventBus.emit(EVENTS.UI_TOPBAR_UPDATE);
 
 const _t = (fr, en) => (globalThis.state?.lang === 'en' ? en : fr);
+const _k = (...a) => globalThis.t?.(...a) ?? a[0]; // clés i18n (data/i18n-data.js)
 
 // ════════════════════════════════════════════════════════════════
 // UI — AGENTS TAB
@@ -279,12 +281,20 @@ const bossRep   = state.gang.reputation || 0;
     ).join('');
 
     const agentTeamSlots = getAgentTeamSlots(a);
-    const teamSlots = Array.from({length: agentTeamSlots}, (_, i) => {
+    const teamSlots = Array.from({length: MAX_AGENT_TEAM_SLOTS}, (_, i) => {
+      if (i >= agentTeamSlots) {
+        const at = slotUnlockLevel(i);
+        return `<div class="agent-team-slot agent-team-slot-locked" style="opacity:.5;border-style:dashed;font-size:8px;cursor:default;flex-direction:column;gap:1px" title="${_k('agent_slot_unlock_at', { level: at })}">🔒<span style="font-size:7px">${_k('agent_slot_unlock_short', { level: at })}</span></div>`;
+      }
       const pkId = a.team[i];
       const pk   = pkId ? state.pokemons.find(p => p.id === pkId) : null;
       if (pk) return `<div class="agent-team-slot filled" data-agent-team="${a.id}" data-slot="${i}" title="${speciesName(pk.species_en)} Lv.${pk.level}"><img src="${pokeIcon(pk.species_en)}" style="${pk.shiny ? 'filter:drop-shadow(0 0 2px var(--gold))' : ''}" onerror="this.src='${pokeSprite(pk.species_en, pk.shiny)}'"></div>`;
       return `<div class="agent-team-slot" data-agent-team="${a.id}" data-slot="${i}">+</div>`;
     }).join('');
+    const slotInfo = describeAgentSlots(a);
+    const slotsLine = slotInfo.nextLevel == null
+      ? `${_k('agent_slots_progress', { n: slotInfo.slots, max: slotInfo.max })} (${_k('agent_slots_full')})`
+      : `${_k('agent_slots_progress', { n: slotInfo.slots, max: slotInfo.max })} — ${_k('agent_slots_next', { level: slotInfo.nextLevel })}`;
 
     const curBall   = a.ball || 'pokeball';
     const unlockedSkins = getUnlockedBallSkins();
@@ -375,6 +385,7 @@ const bossRep   = state.gang.reputation || 0;
         </select>
       </div>
       <div class="agent-team-slots">${teamSlots}</div>
+      <div class="agent-slots-info" style="font-size:8px;color:var(--text-dim);margin:2px 0 4px">${slotsLine}</div>
       <div class="agent-personality">${a.personality.join(', ')}</div>
 
       <label class="agent-notify-toggle">

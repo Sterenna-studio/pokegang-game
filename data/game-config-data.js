@@ -88,7 +88,7 @@ const TITLE_REQUIREMENTS = {
 
 // Multiplicateur appliqué à la somme des puissances Pokémon de l'agent.
 // Formula : agentPower = sum(pokemonPower) × TITLE_BONUSES[grade]
-// Slots Pokémon : grunt=1, sergent=2, lieutenant+=3 (géré dans getAgentTeamSlots)
+// Les slots Pokémon ne dépendent plus du grade mais du niveau (AGENT_SLOT_UNLOCK_LEVELS).
 const TITLE_BONUSES = {
   grunt:      0.9,   // léger malus — pas encore formé
   sergent:    1.0,   // référence neutre
@@ -97,6 +97,13 @@ const TITLE_BONUSES = {
   general:    1.35,  // +35 %
   elite:      1.5,   // +50 % (4 max par gang)
 };
+
+// Niveau d'Agent auquel chaque slot d'équipe Pokémon se débloque (index = slot).
+// Une recrue démarre avec 2 slots : à 1 seul Pokémon elle perdait presque tous ses
+// combats, ne gagnait donc pas d'XP et restait bloquée. Le 3e slot arrive au niv. 6
+// (≈ 450 XP cumulés), soit quelques dizaines de victoires de zone.
+// Logique dans modules/systems/agentSlots.js.
+const AGENT_SLOT_UNLOCK_LEVELS = [1, 1, 6];
 
 // Labels d'affichage par grade (FR / EN)
 // Pour 'elite' et 'general', le nom du gang est ajouté dynamiquement
@@ -130,7 +137,7 @@ const CHROMA_CHARM_COST = 10_000_000; // ₽ — milestone qui déclenche l'obte
 export {
   NATURES, NATURE_KEYS, BOSS_SPRITES,
   AGENT_NAMES_M, AGENT_NAMES_F, AGENT_SPRITES, AGENT_PERSONALITIES,
-  TITLE_REQUIREMENTS, TITLE_BONUSES, AGENT_RANK_LABELS, RANK_CHAIN,
+  TITLE_REQUIREMENTS, TITLE_BONUSES, AGENT_RANK_LABELS, RANK_CHAIN, AGENT_SLOT_UNLOCK_LEVELS,
   BOSS_TEAM_SLOTS, SHOWCASE_SLOTS, MAX_BOSS_NAME_LENGTH, MAX_GANG_NAME_LENGTH,
   KANTO_DEX_MIN, KANTO_DEX_MAX, JOHTO_DEX_MIN, JOHTO_DEX_MAX,
   CHROMA_CHARM_COST,

@@ -3384,6 +3384,7 @@
       transition: border-color .2s;
     }
     .agent-card-full .agent-team-slot:hover { border-color: var(--gold); }
+    .agent-card-full .agent-team-slot.agent-team-slot-locked:hover { border-color: var(--border-light); }
     .agent-card-full .agent-team-slot.filled { border-style: solid; border-color: var(--red); }
     .agent-card-full .agent-team-slot img { width: 40px; height: 30px; image-rendering: pixelated; object-fit: contain; }
     .agent-egg-slot {

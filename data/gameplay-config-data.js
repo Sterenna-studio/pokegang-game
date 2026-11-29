@@ -22,6 +22,10 @@ const AUTO_COMBAT_VISUAL_MS = 1350;
 // pokédollars via getAgentBailCost() (modules/systems/agent.js), coût
 // proportionnel au niveau de l'agent.
 const AGENT_PRISON_MS = 60 * 60 * 1000; // 1h
+// Part de l'XP d'une victoire que gagne un Agent battu : une recrue qui perd
+// reste ainsi sur la voie du niveau (slots, grade) au lieu d'être figée à 0 XP.
+// Rester modeste : perdre doit coûter (énergie, prison) et rapporter moins que gagner.
+const AGENT_DEFEAT_XP_RATIO = 0.3;
 
 // ── XP passif ────────────────────────────────────────────────
 const PASSIVE_XP_PER_TICK = 3; // XP accordé toutes les 30 s aux Pokémon d'équipe
@@ -89,7 +93,7 @@ export {
   TICK_ZONE_REFRESH_MS, TICK_DAILY_CHECK_MS,
   UPDATE_COUNTDOWN_S, DAILY_COUNTDOWN_S,
   JOHTO_UNLOCK_DELAY_MS,
-  AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS,
+  AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS, AGENT_DEFEAT_XP_RATIO,
   BASE_SHINY_RATE, AURA_SHINY_RATE, CHROMA_CHARM_MULT,
   MYSTERY_EGG_SHINY_RATE, MISSION_REWARD_SHINY_RATE, EVENT_EGG_GIFT_SHINY_RATE,
   PENSION_SHINY_RATE_NONE, PENSION_SHINY_RATE_ONE, PENSION_SHINY_RATE_BOTH,

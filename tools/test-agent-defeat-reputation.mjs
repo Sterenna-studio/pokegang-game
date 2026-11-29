@@ -108,7 +108,7 @@ function run(context, { enemyStrong, ticks }) {
     for (let i = 0; i < ticks; i++) resolveBackgroundSpawnForZone('route1', { ...context });
   } finally { Math.random = realRandom; }
   const a = s.agents[0];
-  return { rep: s.gang.reputation, lost: a.combatsLost || 0, won: a.combatsWon || 0, energy: a.energy, resting: !!a.resting, fights: s.stats.totalFights };
+  return { rep: s.gang.reputation, lost: a.combatsLost || 0, won: a.combatsWon || 0, energy: a.energy, resting: !!a.resting, fights: s.stats.totalFights, level: a.level, xp: a.xp };
 }
 
 const onlineLoss = run(ONLINE, { enemyStrong: true, ticks: 3 });
@@ -119,12 +119,15 @@ assert.equal(onlineLoss.lost, 3);
 assert.equal(onlineLoss.fights, 3);
 assert.deepEqual(offlineLoss, onlineLoss, 'online and offline simulations agree on a losing streak');
 assert.equal(onlineLoss.energy, 4, 'defeats still cost energy (10 - 3x2): the loss is real, just not global');
+assert.equal(onlineLoss.xp, 9, 'a defeated Agent still earns consolation XP (3 per loss) so it can reach its next slot');
 
 const onlineWin = run(ONLINE, { enemyStrong: false, ticks: 3 });
 const offlineWin = run(OFFLINE, { enemyStrong: false, ticks: 3 });
 assert.equal(onlineWin.rep, 103, 'Agent victories still grant +1 reputation each');
 assert.deepEqual(offlineWin, onlineWin, 'online and offline simulations agree on a winning streak');
 assert.equal(onlineWin.won, 3);
+assert.equal(onlineWin.level, 2, '3 victories (11 XP each) level a fresh Agent up');
+assert.ok(onlineWin.xp + (onlineWin.level - 1) * 30 > onlineLoss.xp, 'winning is worth more XP than losing');
 
 // Une longue série de défaites ne fait jamais descendre sous le seuil d'une zone.
 const grind = run(OFFLINE, { enemyStrong: true, ticks: 40 });

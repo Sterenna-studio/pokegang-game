@@ -4,7 +4,7 @@
 // ════════════════════════════════════════════════════════════════
 
 import { resolveTrainerCombat } from './zoneCombat.js';
-import { AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS } from '../../data/gameplay-config-data.js';
+import { AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS, AGENT_DEFEAT_XP_RATIO } from '../../data/gameplay-config-data.js';
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import {
   deferSimulationUi,
@@ -12,6 +12,7 @@ import {
   resolveSimulationContext,
 } from '../core/simulationContext.js';
 import { isOnboardingFreeAgentPending } from './onboardingFlow.js';
+import { teamSlotsForLevel } from './agentSlots.js';
 import { esc as _esc } from '../core/escape.js';
 
 // ── Convenience shims (progressive migration from globalThis.*) ─
@@ -36,15 +37,12 @@ function _localizedBallName(ballKey) {
   return (globalThis.state?.lang === 'en' ? (ball.en || ball.fr) : ball.fr) || ballKey;
 }
 
-// ── Slots d'équipe par rang ─────────────────────────────────────────
-// grunt=1, sergent=2, lieutenant et au-delà=3.
-// Commandant/Général/Élite ont le même nombre de slots (3) ;
-// leur avantage passe par le multiplicateur TITLE_BONUSES.
+// ── Slots d'équipe par niveau ───────────────────────────────────────
+// Table AGENT_SLOT_UNLOCK_LEVELS (data/game-config-data.js), logique dans
+// agentSlots.js. Le grade ne change plus le nombre de slots : son avantage
+// passe par le multiplicateur TITLE_BONUSES.
 function getAgentTeamSlots(agent) {
-  const title = agent?.title;
-  if (title === 'grunt')   return 1;
-  if (title === 'sergent') return 2;
-  return 3; // lieutenant, commandant, general, elite
+  return teamSlotsForLevel(agent?.level);
 }
 
 // Courbe d'accès aux agents (coût pour recruter le (n+1)ième agent) :
@@ -325,6 +323,14 @@ function grantAgentXP(agent, amount, context = {}) {
     if (context.collecting) {
       globalThis.OfflineReport?.pushLevelUp?.({ name: agent.name, fromLvl: prevLevel, toLvl: agent.level, agent: true });
     }
+    // Nouveau slot d'équipe : l'annoncer (et rafraîchir la carte) pour que le joueur
+    // sache qu'il peut équiper un Pokémon de plus — c'était invisible avant.
+    if (teamSlotsForLevel(agent.level) > teamSlotsForLevel(prevLevel)) {
+      if (!context.silent) {
+        _notify(_t(`🔓 ${agent.name} : slot d'équipe n°${teamSlotsForLevel(agent.level)} débloqué !`, `🔓 ${agent.name}: team slot ${teamSlotsForLevel(agent.level)} unlocked!`), 'gold');
+      }
+      if (!deferSimulationUi('agents', context) && globalThis.activeTab === 'tabAgents') globalThis.renderAgentsTab?.();
+    }
     checkPromotion(agent, context);
   }
 }
@@ -506,6 +512,7 @@ function _applyResolvedAgentCombat(zoneId, spawnObj, combatAgents, result, conte
   const repGain    = globalThis.getCombatRepGain(trainerData.trainerKey || trainerData.trainer?.sprite, result.attackerWin, trainerData.initiatedBy);
   const mainAgent  = combatAgents[0];
   const trainerName = trainer.fr || trainer.en || trainerData.trainerKey || 'dresseur';
+  const winXp      = Math.round((10 + (trainer.diff || 1) * 5) * 0.75);
 
   // Tier auto-résolu pour les combats agents en background (sans UI)
   const _bgTier = globalThis._getDifficultyTier?.(result.attackerPower, result.defenderPower);
@@ -517,10 +524,9 @@ function _applyResolvedAgentCombat(zoneId, spawnObj, combatAgents, result, conte
     const zoneState = state.zones[zoneId];
     if (zoneState) zoneState.combatsWon = (zoneState.combatsWon || 0) + 1;
     globalThis.addZoneXP?.(zoneId, 'combat_win', { silent: !!context.silent }); // XP de zone v2
-    const xpEach = Math.round((10 + (trainer.diff || 1) * 5) * 0.75);
     for (const agent of combatAgents) {
       agent.combatsWon = (agent.combatsWon || 0) + 1;
-      grantAgentXP(agent, xpEach, context);
+      grantAgentXP(agent, winXp, context);
     }
     if (_collecting) {
       globalThis.OfflineReport.pushCombat(true, reward);
@@ -529,9 +535,14 @@ function _applyResolvedAgentCombat(zoneId, spawnObj, combatAgents, result, conte
     }
     if (!_collecting) globalThis.addLog(globalThis.t('agent_win', { agent: mainAgent?.name || 'Agent' }));
   } else {
-    // Pas de pénalité XP/niveau : juste un compteur pour repérer un agent qui
-    // encaisse trop (cf. le conseil "équipe-le mieux" dans sessionObjectives.js).
-    for (const agent of combatAgents) agent.combatsLost = (agent.combatsLost || 0) + 1;
+    // Pas de pénalité XP/niveau : un compteur pour repérer un agent qui encaisse trop
+    // (cf. le conseil "équipe-le mieux" dans sessionObjectives.js) et une XP de
+    // consolation, pour qu'une recrue qui perd progresse quand même vers ses slots.
+    const consolationXp = Math.max(1, Math.round(winXp * AGENT_DEFEAT_XP_RATIO));
+    for (const agent of combatAgents) {
+      agent.combatsLost = (agent.combatsLost || 0) + 1;
+      grantAgentXP(agent, consolationXp, context);
+    }
     if (_collecting) {
       globalThis.OfflineReport.pushCombat(false, 0);
     } else if (mainAgent?.notifyCaptures !== false) {

@@ -20,6 +20,7 @@ import { FALLBACK_TRAINER_SVG } from '../../data/assets-data.js';
 
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import { esc as _esc } from '../core/escape.js';
+import { MAX_AGENT_TEAM_SLOTS, describeAgentSlots, slotUnlockLevel } from '../systems/agentSlots.js';
 
 const _notify = (msg, type = '') => EventBus.emit(EVENTS.UI_NOTIFY,        { msg, type });
 const _dirty  = ()               => EventBus.emit(EVENTS.STATE_DIRTY);
@@ -107,18 +108,23 @@ function _zoneLevelHtml(zoneId) {
 }
 
 // ── Team slots ────────────────────────────────────────────
+function _slotsSummary(agent) {
+  const { slots, max, nextLevel } = describeAgentSlots(agent);
+  return nextLevel == null
+    ? `${_t('agent_slots_progress', { n: slots, max })} (${_t('agent_slots_full')})`
+    : `${_t('agent_slots_progress', { n: slots, max })} — ${_t('agent_slots_next', { level: nextLevel })}`;
+}
+
 function _teamHtml(agent) {
   const state   = _state();
   const slots   = globalThis.getAgentTeamSlots?.(agent) || 1;
-  const rankUnlock = slots < 2 ? _t('agent_sheet_slot_req_sgt')
-                   : slots < 3 ? _t('agent_sheet_slot_req_lt')
-                   : 'MAX';
 
-  return Array.from({ length: 3 }, (_, i) => {
+  return Array.from({ length: MAX_AGENT_TEAM_SLOTS }, (_, i) => {
     if (i >= slots) {
-      return `<div style="width:48px;height:48px;background:var(--bg);border:1px dashed var(--border);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:.45" title="${rankUnlock}">
+      const at = slotUnlockLevel(i);
+      return `<div style="width:48px;height:48px;background:var(--bg);border:1px dashed var(--border);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:.55" title="${_t('agent_slot_unlock_at', { level: at })}">
         <span style="font-size:16px">🔒</span>
-        <span style="font-size:6px;color:var(--text-dim);text-align:center;padding:0 2px">${rankUnlock}</span>
+        <span style="font-size:7px;color:var(--text-dim);text-align:center;padding:0 2px">${_t('agent_slot_unlock_short', { level: at })}</span>
       </div>`;
     }
     const pkId = agent.team[i];
@@ -219,7 +225,7 @@ function _buildSheetHtml(agent) {
   <!-- ÉQUIPE -->
   <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:12px">
     <div style="font-family:var(--font-pixel);font-size:7px;color:var(--text-dim);margin-bottom:8px">
-      ${_t('agent_sheet_team')} (${(agent.team || []).filter(Boolean).length}/${globalThis.getAgentTeamSlots?.(agent) || 1} slots · rang ${agent.title || 'grunt'})
+      ${_t('agent_sheet_team')} (${(agent.team || []).filter(Boolean).length}/${globalThis.getAgentTeamSlots?.(agent) || 1} slots · rang ${agent.title || 'grunt'}) — ${_slotsSummary(agent)}
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:6px" id="agentSheetTeam">
       ${_teamHtml(agent)}

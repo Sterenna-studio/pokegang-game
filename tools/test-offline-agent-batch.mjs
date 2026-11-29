@@ -44,7 +44,8 @@ async function prepareAgentModule() {
     .replace("../core/eventBus.js", './eventBus.mjs')
     .replace("../core/simulationContext.js", './simulationContext.mjs')
     .replace("../core/escape.js", './escape.mjs')
-    .replace("./onboardingFlow.js", './onboardingFlow.mjs');
+    .replace("./onboardingFlow.js", './onboardingFlow.mjs')
+    .replace("./agentSlots.js", './agentSlots.mjs');
   await writeFile(path.join(tmpRoot, 'agent.mjs'), source);
   await writeFile(
     path.join(tmpRoot, 'simulationContext.mjs'),
@@ -55,7 +56,8 @@ async function prepareAgentModule() {
     await readFile(path.join(root, 'modules', 'core', 'escape.js'), 'utf8'),
   );
   await writeFile(path.join(tmpRoot, 'zoneCombat.mjs'), 'export function resolveTrainerCombat() { throw new Error("combat not expected"); }\n');
-  await writeFile(path.join(tmpRoot, 'gameplay-config-data.mjs'), 'export const AUTO_COMBAT_VISUAL_MS = 1; export const AGENT_PRISON_MS = 3600000;\n');
+  await writeFile(path.join(tmpRoot, 'gameplay-config-data.mjs'), 'export const AUTO_COMBAT_VISUAL_MS = 1; export const AGENT_PRISON_MS = 3600000; export const AGENT_DEFEAT_XP_RATIO = 0.3;\n');
+  await writeFile(path.join(tmpRoot, 'agentSlots.mjs'), 'export const teamSlotsForLevel = level => (level >= 6 ? 3 : 2);\n');
   await writeFile(path.join(tmpRoot, 'onboardingFlow.mjs'), 'export function isOnboardingFreeAgentPending() { return false; }\n');
   await writeFile(path.join(tmpRoot, 'eventBus.mjs'), `
     export const EVENTS = {
@@ -135,7 +137,9 @@ try {
     assert.equal(saves, 0, 'the real resolver does not persist during a batch tick');
     assert.equal(uiCalls, 0, 'the real resolver does not refresh UI during a batch tick');
     assert.equal(metrics.deferredSaveCalls, 120);
-    assert.equal(metrics.deferredUiRefreshes, 120);
+    // One deferred refresh per tick, plus one when the Agent crosses Lv.6 (3rd team slot
+    // unlocks: 120 captures x 5 XP = 600 XP => Lv.6, not Lv.7) and its card must be redrawn.
+    assert.equal(metrics.deferredUiRefreshes, 121);
     assert.equal(captures.length, 120);
     assert.equal(captures[0].sold, true);
     assert.equal(captures[0].salePrice, 500);
