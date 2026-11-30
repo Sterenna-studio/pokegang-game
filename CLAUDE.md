@@ -292,7 +292,7 @@ When touching a system that has both an `app.js` implementation and a `modules/`
 
 ### Available focused tests
 
-`tools/` contient **48 fichiers de test** (`test-*.mjs`), tous exécutables
+`tools/` contient **53 fichiers de test** (`test-*.mjs`), tous exécutables
 directement avec `node`. Ils sont volontairement sans dépendance : pas de runner,
 pas de `package.json`. Lancer la totalité :
 
@@ -312,15 +312,19 @@ Ou un test en particulier :
 
 ```bash
 node tools/test-advisor.mjs
+node tools/test-agent-defeat-reputation.mjs
+node tools/test-agent-slots.mjs
 node tools/test-agent-capture-xp.mjs
 node tools/test-analytics-readiness.mjs
 node tools/test-audio-music.mjs
+node tools/test-auth-redirect.mjs
 node tools/test-cache-bust.mjs
 node tools/test-combat-hit-css.mjs
 node tools/test-combat-multi-pokemon.mjs
 node tools/test-combat-replay-dom.mjs
 node tools/test-data-integrity.mjs
 node tools/test-dev-features.mjs
+node tools/test-early-balance.mjs
 node tools/test-egg-incubation.mjs
 node tools/test-first-run-splash.mjs
 node tools/test-ga4-nested-dimension-limit.mjs
@@ -359,6 +363,7 @@ node tools/test-vivarium-layout.mjs
 node tools/test-vivarium-qg.mjs
 node tools/test-vivarium-sizes.mjs
 node tools/test-vivarium-visitors.mjs
+node tools/test-zone-difficulty.mjs
 node tools/check-events.js
 node tools/check-dead-calls.mjs
 ```
