@@ -28,6 +28,7 @@ import {
   ADVISOR_LINES,
 } from '../../data/advisor-data.js';
 import { isOnboardingActive, normalizeOnboardingState } from '../systems/onboardingFlow.js';
+import { markTipDone, pruneResolvedTips } from '../systems/advisorTips.js';
 
 const ROOT_ID = 'gangAdvisor';
 
@@ -38,6 +39,11 @@ let _open = false;
 // le joueur a déjà tout entendu et sert la réplique « rien de neuf » à la
 // place du conseil — précisément ce qu'il venait cliquer pour lire.
 let _openedWithNews = false;
+// Conseil ponctuel affiché dans la bulle ouverte : mémorisé comme « entendu » à la fermeture (pas à
+// l'ouverture, sinon l'objectif changerait sous les yeux du joueur et la bulle afficherait autre chose).
+let _openTip = null;
+// Une notification par conseil et par session : le « ! » attire, la notification prévient une fois.
+const _toasted = new Set();
 
 export function configureAdvisor(ctx = {}) {
   _ctx = { ..._ctx, ...ctx };
@@ -76,10 +82,15 @@ export function getAdvisorMessage(state) {
   // `unlock_zone:route22` → ligne générique `unlock_zone`, nom injecté.
   const baseId = objective.id.split(':')[0];
   const entry = ADVISOR_LINES[baseId] || ADVISOR_FALLBACK;
+  // {zone} et {agent} viennent de l'objectif ; les autres variables ({count}, {value}, {owned}…) de `vars`.
   const line = _pick(entry, state)
     .replace('{zone}', objective.zoneName || '')
-    .replace('{agent}', objective.agentName || '');
-  return { id: objective.id, line, tab: objective.tab || null };
+    .replace('{agent}', objective.agentName || '')
+    .replace(/\{(\w+)\}/g, (match, key) => objective.vars?.[key] ?? match);
+  return {
+    id: objective.id, line, text: objective.text || '', tab: objective.tab || null,
+    action: objective.action || null, tip: objective.tip || null,
+  };
 }
 
 export function isAdvisorVisible(state) {
@@ -119,8 +130,35 @@ function _ensureRoot() {
   return root;
 }
 
+/** Exécute l'action proposée par la bulle (vendre, entraîner, capture seule). */
+function _runAction(action) {
+  switch (action?.type) {
+    case 'bulk_sell':
+      globalThis.switchTab?.('tabPC');
+      globalThis.openBulkSellModal?.({ potentials: action.potentials });
+      break;
+    case 'training':
+      globalThis.setPcView?.('training');
+      globalThis.switchTab?.('tabPC');
+      break;
+    case 'agent_capture_only':
+      globalThis.setAgentCaptureOnly?.(action.agentId, 'advisor');
+      break;
+    default:
+      break;
+  }
+}
+
+/** Referme la bulle ; si elle portait un conseil ponctuel, il est désormais « entendu ». */
+function _finishOpenTip() {
+  if (_openTip && markTipDone(_state(), _openTip)) _ctx.saveState?.();
+  _openTip = null;
+}
+
 export function renderAdvisor() {
   const state = _state();
+  // Un conseil dont la situation est résolue (ex. surplus vendu) peut se redéclencher plus tard.
+  if (state && isAdvisorVisible(state) && pruneResolvedTips(state)) _ctx.saveState?.();
   if (!isAdvisorVisible(state)) {
     _root()?.remove();
     _open = false;
@@ -143,7 +181,8 @@ export function renderAdvisor() {
       <div class="advisor-bubble-name">${esc(agent.name || title)}</div>
       <div class="advisor-bubble-text">${esc(spoken)}</div>
       <div class="advisor-bubble-actions">
-        ${message.tab ? `<button type="button" class="advisor-btn advisor-btn-go" data-advisor-tab="${esc(message.tab)}">→</button>` : ''}
+        ${message.action ? `<button type="button" class="advisor-btn advisor-btn-go" data-advisor-action>${esc(_pick(ADVISOR_COPY.actions[message.action.type] || ADVISOR_COPY.actions.default, state))}</button>` : ''}
+        ${message.tab && !message.action ? `<button type="button" class="advisor-btn advisor-btn-go" data-advisor-tab="${esc(message.tab)}">→</button>` : ''}
         <button type="button" class="advisor-btn advisor-btn-ghost" data-advisor-close>${esc(dismiss)}</button>
       </div>
     </div>` : ''}
@@ -153,23 +192,39 @@ export function renderAdvisor() {
       ${unseen ? '<span class="advisor-badge" aria-hidden="true">!</span>' : ''}
     </button>`;
 
+  // « Il me prévient » : une notification, une seule, quand un conseil ponctuel s'allume.
+  if (unseen && message.tip && !_open && !_toasted.has(message.id)) {
+    _toasted.add(message.id);
+    EventBus.emit(EVENTS.UI_NOTIFY, { msg: `💬 ${agent.name || title} : ${message.text}`, type: '', category: null });
+  }
+
   root.querySelector('[data-advisor-toggle]')?.addEventListener('click', () => {
     if (_open) {
+      _finishOpenTip();
       _open = false;
     } else {
       // Lire l'état AVANT de le modifier, puis marquer : ouvrir vaut lecture,
       // donc le « ! » s'éteint pour cet objectif.
       _openedWithNews = hasUnseenAdvice(_state());
       _markSeen(_state(), message.id);
+      _openTip = message.tip;
       _open = true;
     }
     renderAdvisor();
   });
   root.querySelector('[data-advisor-close]')?.addEventListener('click', () => {
+    _finishOpenTip();
     _open = false;
     renderAdvisor();
   });
+  root.querySelector('[data-advisor-action]')?.addEventListener('click', () => {
+    _finishOpenTip();
+    _open = false;
+    _runAction(message.action);
+    renderAdvisor();
+  });
   root.querySelector('[data-advisor-tab]')?.addEventListener('click', event => {
+    _finishOpenTip();
     _open = false;
     globalThis.switchTab?.(event.currentTarget.dataset.advisorTab);
     renderAdvisor();

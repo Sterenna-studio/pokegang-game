@@ -292,7 +292,7 @@ When touching a system that has both an `app.js` implementation and a `modules/`
 
 ### Available focused tests
 
-`tools/` contient **53 fichiers de test** (`test-*.mjs`), tous exécutables
+`tools/` contient **54 fichiers de test** (`test-*.mjs`), tous exécutables
 directement avec `node`. Ils sont volontairement sans dépendance : pas de runner,
 pas de `package.json`. Lancer la totalité :
 
@@ -312,6 +312,7 @@ Ou un test en particulier :
 
 ```bash
 node tools/test-advisor.mjs
+node tools/test-advisor-tips.mjs
 node tools/test-agent-defeat-reputation.mjs
 node tools/test-agent-slots.mjs
 node tools/test-agent-capture-xp.mjs

@@ -1,6 +1,7 @@
 ﻿import { EventBus, EVENTS } from '../core/eventBus.js';
 
 import { getOnboardingObjective } from './onboardingFlow.js';
+import { getActiveTip } from './advisorTips.js';
 
 const _notify = (msg, type = '') => EventBus.emit(EVENTS.UI_NOTIFY,        { msg, type });
 const _save   = ()               => globalThis.saveState?.();
@@ -172,8 +173,9 @@ function getNextObjective() {
   // sur un minimum de combats pour ne pas réagir à une simple malchance
   // ponctuelle. Le pire cas d'abord (le plus de défaites), pour rester une
   // seule remarque à la fois plutôt qu'un rapport par agent en difficulté.
+  // Un Agent déjà passé en capture seule ne combat plus : plus de rapport à lui faire.
   const strugglingAgent = state.agents
-    .filter(a => (a.combatsLost || 0) >= 3 && (a.combatsLost || 0) > (a.combatsWon || 0))
+    .filter(a => a.autoCombat !== false && (a.combatsLost || 0) >= 3 && (a.combatsLost || 0) > (a.combatsWon || 0))
     .sort((a, b) => (b.combatsLost || 0) - (a.combatsLost || 0))[0];
   if (strugglingAgent) {
     return {
@@ -182,9 +184,10 @@ function getNextObjective() {
         `⚠ ${strugglingAgent.name} perd trop souvent (${strugglingAgent.combatsLost} défaites)`,
         `⚠ ${strugglingAgent.name} keeps losing (${strugglingAgent.combatsLost} defeats)`,
       ),
-      detail: _t('Équipe-le mieux', 'Give them a better team'),
+      detail: _t('Capture seule, ou meilleure équipe', 'Capture-only, or a better team'),
       tab: 'tabAgents',
       agentName: strugglingAgent.name,
+      action: { type: 'agent_capture_only', agentId: strugglingAgent.id },
     };
   }
   // Un palier de difficulté est débloqué quelque part mais le joueur n'a jamais ouvert le menu
@@ -202,6 +205,9 @@ function getNextObjective() {
       };
     }
   }
+  // Conseils ponctuels sur seuil (vendre le surplus, entraîner) : advisorTips.js.
+  const tip = getActiveTip(state, { t: _t });
+  if (tip) return tip;
   // Zone suivante verrouillée
   const nextLocked = ZONES.find(z => !globalThis.isZoneUnlocked(z.id));
   if (nextLocked) {

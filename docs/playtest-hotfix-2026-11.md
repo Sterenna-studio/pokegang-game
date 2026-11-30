@@ -14,6 +14,23 @@ Rien de tout cela n'est une erreur d'utilisation : chaque point a une cause dans
 | 3 | « Ils ne peuvent avoir qu'un Pokémon » | Slots liés au grade : 1 jusqu'au niv. 25. Une recrue à 1 Pokémon perdait, ne gagnait aucune XP sur défaite et restait bloquée ; l'interface n'indiquait rien. | Slots par niveau (`AGENT_SLOT_UNLOCK_LEVELS` = [1, 1, 6]) : 2 dès la recrue, 3 au niv. 6. Affichage « Slots d'équipe : n / 3 — prochain slot au niv. X », slots verrouillés étiquetés, annonce au déblocage, 30 % d'XP de consolation sur défaite. |
 | 4 | Mur de difficulté « niv. 40 » | `getZoneDifficulty` retombait sur la **maîtrise** sans choix : à la 10e victoire d'une zone le palier II s'activait seul (+niveaux ET stats ×1,5), et les élites (diff+2, 4 Pokémon niv. 36-56 sur Route 1, ×5 un dresseur normal) apparaissaient. `selectedTier` n'avait aucune interface. | Un palier débloqué n'est jamais activé ; sélecteur ⚔ dans la zone ; élites/raids plafonnés par la zone ; paliers retunés (II ≈ ×1,3, III ≈ ×1,7 au lieu de ×1,7 / ×3,4) avec une prime d'argent (×1,25 / ×1,6). |
 
+## Conseils du conseiller (vendre, entraîner, Agent qui perd)
+
+Le conseiller (le transfuge, en bas à gauche) propose maintenant trois conseils ponctuels, avec une
+notification une fois par session, le « ! » habituel, et un bouton d'action :
+
+| Conseil | Déclencheur | Bouton |
+|---|---|---|
+| Vendre le surplus | ≥ 25 Pokémon et ≥ 8 ★1-2 strictement moins bons que le meilleur de leur espèce, hors équipes/pension/entraînement/favoris/chromatiques/légendaires/protégés | « Ouvrir la vente » : modal de vente en masse préselectionné sur ★1-2 |
+| Revendre les doublons | ≥ 4 copies ★3-4 de moindre potentiel que le meilleur de l'espèce | Le même modal, préselectionné sur ★3-4 |
+| Salle d'entraînement | ≥ 3 Pokémon ★3+ de niveau ≤ 20 au PC, et une place libre | Ouvre PC → Entraînement |
+| Agent qui perd (≥ 3 défaites, plus de défaites que de victoires, combat actif) | déjà existant, texte réécrit | « Passer en capture seule » : coupe Combat et Raid, garde Capture |
+
+Les chiffres annoncés (nombre, valeur marchande) viennent de `modules/systems/sellCandidates.js`, le même
+filtre que le modal de vente — extrait du modal sans changer sa règle (sauf qu'un Pokémon « mal du pays »,
+invendable, n'est plus proposé). Un conseil entendu ne se répète qu'à un palier supérieur ou une fois la
+situation résolue puis réapparue (`discoveryProgress.advisorTips`, `modules/systems/advisorTips.js`).
+
 ## Spirale négative
 
 Avant : défaite d'Agent → −5 REP → zone sous son seuil → **mode dégradé** (plus de Pokémon, coffres ni événements) → l'Agent continue de perdre. Après la correction 2, la

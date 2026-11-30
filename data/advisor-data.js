@@ -35,8 +35,20 @@ const ADVISOR_LINES = {
     en: "I can't sweep all of Kanto by myself. Get me some backup.",
   },
   agent_struggling: {
-    fr: "{agent} rentre en sale état trop souvent. File-lui un Pokémon plus costaud — et vérifie que tous ses slots d'équipe sont remplis — avant qu'il se fasse vraiment mal.",
-    en: "{agent} keeps coming back beat up. Give them a stronger Pokémon — and check every team slot is filled — before they really get hurt.",
+    fr: "{agent} perd trop souvent. Plutôt que de le laisser se faire casser, mets-le en capture seule le temps qu'il monte en niveau. Ou file-lui de meilleurs Pokémon — et vérifie que tous ses slots d'équipe sont remplis.",
+    en: "{agent} keeps losing. Rather than let them get beaten up, switch them to capture-only while they level up. Or hand them better Pokémon — and check every team slot is filled.",
+  },
+  tip_sell_surplus: {
+    fr: "Boss, tu as {owned} Pokémon, et {count} d'entre eux ne valent rien en combat : ce sont des ★1-2 quand tu en as de meilleurs de la même espèce. Au marché, ça fait environ {value}₽. Vends-les, ça finance des Agents et du matériel.",
+    en: "Boss, you own {owned} Pokémon and {count} of them are worthless in combat: ★1-2s while you hold better ones of the same species. At the market that's about {value}₽. Sell them, it pays for Agents and gear.",
+  },
+  tip_sell_duplicates: {
+    fr: "{count} de tes Pokémon sont des doublons ★3-4 d'espèces où tu as déjà mieux. Un seul exemplaire sert vraiment : le reste vaut environ {value}₽ sur le marché. Revends le surplus.",
+    en: "{count} of your Pokémon are ★3-4 duplicates of species where you already hold better. Only one copy really matters: the rest is worth about {value}₽ at the market. Resell the surplus.",
+  },
+  tip_train_pokemon: {
+    fr: "{count} Pokémon prometteurs dorment au PC, trop faibles pour servir. Mets-les en salle d'entraînement : ils prennent des niveaux tout seuls pendant que tu fais autre chose.",
+    en: "{count} promising Pokémon are sleeping in the PC, too weak to be useful. Put them in the training room: they level up on their own while you do something else.",
   },
   difficulty_choice: {
     fr: "{zone}, c'est devenu de la routine pour toi. Le bouton ⚔ en haut de la zone te laisse monter d'un palier : plus dur, mieux payé. Rien ne change tant que tu ne le demandes pas.",
@@ -75,6 +87,13 @@ const ADVISOR_IDLE = {
 const ADVISOR_COPY = {
   title:   { fr: 'Ton bras droit', en: 'Your right hand' },
   dismiss: { fr: 'Compris', en: 'Got it' },
+  // Libellé du bouton d'une bulle qui propose une action (sinon la flèche « → » vers l'onglet).
+  actions: {
+    bulk_sell:           { fr: 'Ouvrir la vente', en: 'Open bulk sell' },
+    training:            { fr: "Aller à l'entraînement", en: 'Go to training' },
+    agent_capture_only:  { fr: 'Passer en capture seule', en: 'Switch to capture-only' },
+    default:             { fr: 'Y aller', en: 'Go' },
+  },
 };
 
 export { ADVISOR_LINES, ADVISOR_FALLBACK, ADVISOR_IDLE, ADVISOR_COPY };

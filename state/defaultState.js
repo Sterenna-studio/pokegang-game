@@ -296,6 +296,9 @@ export const DEFAULT_STATE = {
     // Faux tant qu'il n'a pas ouvert le menu : le conseiller le lui signale une fois qu'un palier
     // plus difficile est disponible quelque part. Voir modules/ui/zoneDifficultyMenu.js.
     difficultyIntroShown: false,
+    // Conseils ponctuels du conseiller déjà entendus : { clé: palier }. Un conseil (vendre le surplus,
+    // entraîner…) ne se répète qu'à un palier supérieur — cf. modules/systems/advisorTips.js.
+    advisorTips: {},
   },
   groudonMission: {
     active:          false,

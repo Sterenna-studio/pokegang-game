@@ -141,6 +141,14 @@ export function migrateSave(saved, deps) {
     const value = Number(savedDiscoveryProgress[key]);
     if (Number.isFinite(value) && value > 0) merged.discoveryProgress[key] = Math.floor(value);
   }
+  // Conseils ponctuels du conseiller déjà entendus : un objet { clé: palier numérique }, rien d'autre.
+  const tips = merged.discoveryProgress.advisorTips;
+  merged.discoveryProgress.advisorTips = {};
+  if (tips && typeof tips === 'object' && !Array.isArray(tips)) {
+    for (const [key, value] of Object.entries(tips)) {
+      if (Number.isFinite(value) && value > 0) merged.discoveryProgress.advisorTips[key] = Math.floor(value);
+    }
+  }
   merged.trainingRoom = { ...structuredClone(DEFAULT_STATE.trainingRoom), ...ensureObject(saved.trainingRoom) };
   merged.cosmetics    = { ...structuredClone(DEFAULT_STATE.cosmetics),    ...ensureObject(saved.cosmetics) };
   if (!Array.isArray(merged.cosmetics.favoriteBgs))  merged.cosmetics.favoriteBgs  = [];

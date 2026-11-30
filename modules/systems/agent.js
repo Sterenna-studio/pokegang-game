@@ -37,6 +37,24 @@ function _localizedBallName(ballKey) {
   return (globalThis.state?.lang === 'en' ? (ball.en || ball.fr) : ball.fr) || ballKey;
 }
 
+// Met un Agent en « capture seule » : plus de combat ni de raid, il continue de capturer pendant
+// qu'il s'améliore (ou que le joueur lui donne de meilleurs Pokémon). Proposé par le conseiller
+// quand un Agent perd trop souvent ; le joueur peut tout réactiver depuis la carte de l'Agent.
+function setAgentCaptureOnly(agentId, source = 'advisor') {
+  const state = globalThis.state;
+  const agent = state?.agents?.find(a => a.id === agentId);
+  if (!agent) return false;
+  const next = { autoCombat: false, autoRaid: false, autoCapture: true };
+  for (const [flag, value] of Object.entries(next)) {
+    if ((agent[flag] !== false) === value) continue;   // absent = activé (défaut)
+    agent[flag] = value;
+    EventBus.emit(EVENTS.AGENT_FLAG_CHANGED, { agentId: agent.id, flag, value, source });
+  }
+  _save();
+  if (globalThis.activeTab === 'tabAgents') globalThis.renderAgentsTab?.();
+  return true;
+}
+
 // ── Slots d'équipe par niveau ───────────────────────────────────────
 // Table AGENT_SLOT_UNLOCK_LEVELS (data/game-config-data.js), logique dans
 // agentSlots.js. Le grade ne change plus le nombre de slots : son avantage
@@ -1306,6 +1324,7 @@ function unlockAgent(agentId) {
 
 Object.assign(globalThis, {
   getAgentTeamSlots,
+  setAgentCaptureOnly,
   getAgentRecruitCost,
   getAgentUnlockCost,
   getAgentBailCost,

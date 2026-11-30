@@ -24,6 +24,7 @@ import {
 } from '../systems/eggIncubation.js';
 import { getLv100Data as _getLv100Data } from '../systems/pokemonRating.js';
 import { renderTopPowerView as _renderTopPower } from './pcTopPower.js';
+import { computeSellCandidates } from '../systems/sellCandidates.js';
 
 const _notify = (msg, type = '') => EventBus.emit(EVENTS.UI_NOTIFY,        { msg, type });
 const _dirty  = ()               => EventBus.emit(EVENTS.STATE_DIRTY);
@@ -614,47 +615,24 @@ function openProtectedSpeciesModal() {
   bindEvents();
 }
 
-function openBulkSellModal() {
+// `options.potentials` : étoiles préselectionnées (le conseiller ouvre le modal sur ★1-2 ou ★3-4).
+function openBulkSellModal(options = {}) {
   const existing = document.getElementById('bulkSellModal');
   if (existing) existing.remove();
 
-  // Compute the set of protected Pokémon IDs
-  const teamIds = new Set([...state.gang.bossTeam]);
-  for (const a of state.agents) a.team.forEach(id => teamIds.add(id));
-  const trainingIds = new Set(state.trainingRoom?.pokemon || []);
-  const pensionIds  = getPensionSlotIds();
-
   // Default filter state
-  let potFilter       = new Set([1, 2]); // potentials to sell
+  const startPotentials = Array.isArray(options?.potentials) && options.potentials.length ? options.potentials : [1, 2];
+  let potFilter       = new Set(startPotentials); // potentials to sell
   let keepBest        = true;            // keep ≥1 top-potential per species
   let keepFav         = true;
   let keepTeam        = true;            // covers team + training + pension
   let keepShiny       = true;            // keep shinies by default
   let keepLegendary   = true;            // keep legendaries by default
 
+  // Les filtres vivent dans sellCandidates.js : le conseiller annonce exactement ce chiffre.
   function computeSellList() {
-    const protectedSpecies = new Set(state.settings?.protectedSpecies || []);
-    return state.pokemons.filter(pk => {
-      if (keepShiny && pk.shiny)                 return false;
-      if (!potFilter.has(pk.potential))          return false;
-      if (keepFav  && pk.favorite)               return false;
-      if (protectedSpecies.has(pk.species_en))   return false;
-      if (keepTeam && (teamIds.has(pk.id) || trainingIds.has(pk.id) || pensionIds.has(pk.id))) return false;
-      if (keepLegendary) {
-        const sp = SPECIES_BY_EN[pk.species_en];
-        if (sp?.rarity === 'legendary')          return false;
-      }
-      if (keepBest) {
-        // Keep this pokémon if it is the top-potential non-shiny non-protected of its species
-        const best = state.pokemons
-          .filter(p => p.species_en === pk.species_en
-            && !(keepShiny && p.shiny)
-            && !teamIds.has(p.id) && !trainingIds.has(p.id) && !pensionIds.has(p.id))
-          .reduce((a, b) => (b.potential > a.potential ? b : a), pk);
-        if (pk.id === best.id) return false;
-      }
-      return true;
-    });
+    return computeSellCandidates(state, { potentials: potFilter, keepBest, keepFav, keepTeam, keepShiny, keepLegendary },
+      { speciesByEn: SPECIES_BY_EN, pensionIds: getPensionSlotIds() });
   }
 
   const modal = document.createElement('div');
@@ -3450,7 +3428,7 @@ function renderPokedexTab() {
 
 // Expose showEvolutionChoicePopup on globalThis so ES-module systems (pokemon.js)
 // can call it without a direct import cycle.
-Object.assign(globalThis, { showEvolutionChoicePopup });
+Object.assign(globalThis, { showEvolutionChoicePopup, openBulkSellModal });
 
 export {
   configurePcPokedex,
