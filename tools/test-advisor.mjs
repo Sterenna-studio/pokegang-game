@@ -96,7 +96,8 @@ for (const [id, entry] of Object.entries(ADVISOR_LINES)) {
   // `{zone}` n'a de sens que pour la ligne de déblocage de zone : ailleurs il
   // s'afficherait tel quel, faute de zoneName à injecter.
   const usesZone = entry.fr.includes('{zone}') || entry.en.includes('{zone}');
-  assert.equal(usesZone, id === 'unlock_zone', `${id} : placeholder {zone} inattendu`);
+  // difficulty_choice injecte aussi zoneName (la zone où un palier plus difficile est ouvert).
+  assert.equal(usesZone, id === 'unlock_zone' || id === 'difficulty_choice', `${id} : placeholder {zone} inattendu`);
   const usesAgent = entry.fr.includes('{agent}') || entry.en.includes('{agent}');
   assert.equal(usesAgent, id === 'agent_struggling', `${id} : placeholder {agent} inattendu`);
 }

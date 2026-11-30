@@ -129,16 +129,24 @@ La musique n'est pas un champ de zone : elle est mappée dans `ZONE_MUSIC_MAP`.
 
 ---
 
-## Mastery
+## Mastery et paliers de difficulté
 
-`getZoneMastery(zoneId)` lit `state.zones[zoneId].combatsWon`.
+Deux notions distinctes :
 
-| Niveau | Condition | Effets principaux |
-|---|---|---|
-| 0 | Zone non initialisée | Zone absente de `state.zones` |
-| 1 | 0 à 9 combats gagnés | Base, événements possibles si les conditions de réputation sont remplies |
-| 2 | 10 à 49 combats gagnés | Elite trainer disponible, +4 niveaux ennemis, stats x1.15, +6% raid |
-| 3 | 50+ combats gagnés | +10 niveaux ennemis, stats x1.35, potentiel ennemi +1, +15% raid, 12% de raid triple |
+- la **maîtrise** (`getZoneMastery(zoneId)`, lit `state.zones[zoneId].combatsWon`, seuils `ZONE_MASTERY_WINS` dans `data/gameplay-config-data.js`) dit quels paliers sont **débloqués** ;
+- la **difficulté** (`getZoneDifficulty(zoneId)`) est le palier **réellement joué**. Elle vaut `state.zones[zoneId].selectedTier` si le joueur l'a choisi (entier entre 1 et la maîtrise), **sinon 1**. Débloquer un palier ne l'active jamais.
+
+Le joueur choisit son palier avec le bouton ⚔ de l'en-tête de zone (visible dès la maîtrise 2, `modules/ui/zoneDifficultyMenu.js`). `setZoneDifficulty` refuse un palier verrouillé. `tierSeen` mémorise le plus haut palier déjà annoncé (`checkZoneTierUnlock`, déduit des victoires s'il est absent) ; `discoveryProgress.difficultyIntroShown` marque l'explication unique comme vue.
+
+| Palier | Débloqué après | Dresseurs (`ZONE_DIFFICULTY_SCALING`) | Gains |
+|---|---|---|---|
+| I | départ | base | ×1 |
+| II | 10 combats gagnés | +3 niveaux, stats ×1.15, potentiel +1, +8 % de raid | ×1.25 |
+| III | 50 combats gagnés | +8 niveaux, stats ×1.35, potentiel +2, +18 % de raid, 15 % de raid triple | ×1.6 |
+
+La prime « gains » multiplie l'argent d'un combat gagné ; elle est figée à l'apparition du dresseur (`spawn.difficultyTier`).
+
+Les **élites** (maîtrise ≥ 2, quel que soit le palier joué) sont plafonnées par la zone : au plus un cran au-dessus des dresseurs ordinaires (`eliteTeamSpec`). Les **raids** limitent aussi chaque dresseur à ce cran et à 2 Pokémon (1 pour un dresseur de difficulté 1). Voir `tools/test-early-balance.mjs` pour les niveaux et puissances mesurés.
 
 Les raids d'arène demandent aussi 10 combats gagnés dans la zone. En auto, l'arène doit déjà avoir été vaincue une fois manuellement.
 
@@ -196,7 +204,7 @@ Ordre de priorité :
 1. **Mode dégradé** : dresseur uniquement, puis fin.
 2. **Coffre** : `r < chestChance`, avec 5% de base ou 25% pendant `chestBoost`.
 3. **Événement spécial** : zone `idle`, mastery >= 1, réputation suffisante, `r < chestChance + 0.08`.
-4. **Elite trainer** : pas d'événement actif, mastery >= 2, `zone.eliteTrainer`, `r < chestChance + 0.13`.
+4. **Elite trainer** : pas d'événement actif, maîtrise >= 2 (débloquée, pas forcément jouée), `zone.eliteTrainer`, `r < chestChance + 0.13`.
 5. **Raid** : pas d'événement actif, au moins 2 agents dans la zone ou 1 agent + boss, `r < 0.40 + raidChanceBonus`.
 6. **Dresseur normal** : `r < 0.30`.
 7. **Dresseur city extra** : pour `type: 'city'`, `r < 0.55`.

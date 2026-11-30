@@ -187,6 +187,21 @@ function getNextObjective() {
       agentName: strugglingAgent.name,
     };
   }
+  // Un palier de difficulté est débloqué quelque part mais le joueur n'a jamais ouvert le menu
+  // qui l'explique : le lui dire une fois. Rien ne change tant qu'il ne choisit pas (le palier
+  // n'est jamais activé tout seul) ; le menu ⚔ de la zone marque l'explication comme vue.
+  if (!state.discoveryProgress?.difficultyIntroShown) {
+    const tierZoneId = Object.keys(state.zones || {}).find(id => ZONE_BY_ID[id] && ZONE_BY_ID[id].type !== 'onboarding' && (globalThis.getZoneMastery?.(id) ?? 0) >= 2);
+    if (tierZoneId) {
+      return {
+        id: 'difficulty_choice',
+        text: _t('⚔ Un palier plus difficile est disponible', '⚔ A harder tier is available'),
+        detail: _name(ZONE_BY_ID[tierZoneId]),
+        tab: 'tabZones',
+        zoneName: _name(ZONE_BY_ID[tierZoneId]),
+      };
+    }
+  }
   // Zone suivante verrouillée
   const nextLocked = ZONES.find(z => !globalThis.isZoneUnlocked(z.id));
   if (nextLocked) {

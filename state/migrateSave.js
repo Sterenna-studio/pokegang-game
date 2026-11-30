@@ -652,6 +652,15 @@ export function migrateSave(saved, deps) {
       if (zs.unlocked === undefined) {
         zs.unlocked = (zs.combatsWon > 0 || zs.captures > 0 || zs.invested === true);
       }
+      // Palier de difficulté : avant, la difficulté suivait la maîtrise ; elle est maintenant choisie
+      // (zoneSystem.getZoneDifficulty : sans selectedTier valide, palier I). Un selectedTier invalide est
+      // retiré. Rien d'autre n'est écrit : tierSeen (dernier palier annoncé) se déduit des victoires
+      // (zoneSystem.checkZoneTierUnlock), donc une ancienne sauvegarde n'est pas re-notifiée zone par
+      // zone ; l'explication unique passe par discoveryProgress.difficultyIntroShown.
+      if (zs.selectedTier !== undefined && !(Number.isInteger(zs.selectedTier) && zs.selectedTier >= 1 && zs.selectedTier <= 3)) {
+        delete zs.selectedTier;
+      }
+      if (zs.tierSeen !== undefined && !Number.isInteger(zs.tierSeen)) delete zs.tierSeen;
       // Cleanup système "zone contestée" retiré — supprimer les anciens champs
       delete zs.lossStreak;
       delete zs.contested;

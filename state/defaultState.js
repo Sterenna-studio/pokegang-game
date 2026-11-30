@@ -292,6 +292,10 @@ export const DEFAULT_STATE = {
     rivalSceneShown: false,
     rivalPokedexUnlocked: false,
     pokedexRevealPending: false,
+    // Palier de difficulté de zone : le joueur a-t-il déjà vu l'explication (menu ⚔ de la zone) ?
+    // Faux tant qu'il n'a pas ouvert le menu : le conseiller le lui signale une fois qu'un palier
+    // plus difficile est disponible quelque part. Voir modules/ui/zoneDifficultyMenu.js.
+    difficultyIntroShown: false,
   },
   groudonMission: {
     active:          false,

@@ -523,6 +523,7 @@ function _applyResolvedAgentCombat(zoneId, spawnObj, combatAgents, result, conte
   if (result.attackerWin) {
     const zoneState = state.zones[zoneId];
     if (zoneState) zoneState.combatsWon = (zoneState.combatsWon || 0) + 1;
+    globalThis.checkZoneTierUnlock?.(zoneId, { silent: !!context.silent });
     globalThis.addZoneXP?.(zoneId, 'combat_win', { silent: !!context.silent }); // XP de zone v2
     for (const agent of combatAgents) {
       agent.combatsWon = (agent.combatsWon || 0) + 1;
@@ -1137,6 +1138,7 @@ function _bossAutoCombat(zoneId, spawnObj) {
     if (result.attackerWin) {
       const zs = state.zones[zoneId];
       if (zs) zs.combatsWon = (zs.combatsWon || 0) + 1;
+      globalThis.checkZoneTierUnlock?.(zoneId);
       globalThis.addZoneXP?.(zoneId, 'combat_win');
       _notify(`⚔️ ${bossName} +${reward}₽ +${repGain}rep`, 'success', 'combat');
       globalThis.addLog?.(globalThis.t?.('agent_win', { agent: bossName }) ?? `${bossName} a vaincu ${trainerName}.`);

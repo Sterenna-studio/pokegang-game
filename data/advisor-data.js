@@ -35,8 +35,12 @@ const ADVISOR_LINES = {
     en: "I can't sweep all of Kanto by myself. Get me some backup.",
   },
   agent_struggling: {
-    fr: "{agent} rentre en sale état trop souvent. File-lui un Pokémon plus costaud avant qu'il se fasse vraiment mal.",
-    en: "{agent} keeps coming back beat up. Give them a stronger Pokémon before they really get hurt.",
+    fr: "{agent} rentre en sale état trop souvent. File-lui un Pokémon plus costaud — et vérifie que tous ses slots d'équipe sont remplis — avant qu'il se fasse vraiment mal.",
+    en: "{agent} keeps coming back beat up. Give them a stronger Pokémon — and check every team slot is filled — before they really get hurt.",
+  },
+  difficulty_choice: {
+    fr: "{zone}, c'est devenu de la routine pour toi. Le bouton ⚔ en haut de la zone te laisse monter d'un palier : plus dur, mieux payé. Rien ne change tant que tu ne le demandes pas.",
+    en: "{zone} has become routine for you. The ⚔ button at the top of the zone lets you step up a tier: tougher, better paid. Nothing changes until you ask for it.",
   },
   unlock_zone: {
     fr: "{zone} est encore fermé. Fais-toi un nom, la porte s'ouvrira toute seule.",

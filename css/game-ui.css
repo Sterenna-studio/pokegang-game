@@ -2290,6 +2290,20 @@
       font-size: 8px;
       color: var(--gold);
     }
+    /* Palier de difficulté de la zone (visible dès que le palier II est débloqué) */
+    .zone-headbar .headbar-tier-btn {
+      display: none;
+      align-items: center;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      padding: 1px 6px;
+      background: rgba(255,204,90,.12);
+      border: 1px solid var(--gold-dim);
+      border-radius: 2px;
+      color: var(--gold);
+      cursor: pointer;
+    }
+    .zone-headbar .headbar-tier-btn.tier-new { animation: glow 1.5s ease-in-out infinite alternate; }
     /* headbar-toggle and headbar-content removed (collapsible section eliminated) */
 
     /* ── Zone slots bar (footer transparent over zone background) ── */

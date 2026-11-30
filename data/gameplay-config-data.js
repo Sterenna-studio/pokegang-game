@@ -26,6 +26,9 @@ const AGENT_PRISON_MS = 60 * 60 * 1000; // 1h
 // reste ainsi sur la voie du niveau (slots, grade) au lieu d'être figée à 0 XP.
 // Rester modeste : perdre doit coûter (énergie, prison) et rapporter moins que gagner.
 const AGENT_DEFEAT_XP_RATIO = 0.3;
+// Victoires de zone qui débloquent chaque palier de difficulté (index = palier). Un palier
+// débloqué n'est jamais activé tout seul : cf. getZoneDifficulty (zoneSystem.js).
+const ZONE_MASTERY_WINS = [0, 0, 10, 50];
 
 // ── XP passif ────────────────────────────────────────────────
 const PASSIVE_XP_PER_TICK = 3; // XP accordé toutes les 30 s aux Pokémon d'équipe
@@ -93,7 +96,7 @@ export {
   TICK_ZONE_REFRESH_MS, TICK_DAILY_CHECK_MS,
   UPDATE_COUNTDOWN_S, DAILY_COUNTDOWN_S,
   JOHTO_UNLOCK_DELAY_MS,
-  AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS, AGENT_DEFEAT_XP_RATIO,
+  AUTO_COMBAT_VISUAL_MS, AGENT_PRISON_MS, AGENT_DEFEAT_XP_RATIO, ZONE_MASTERY_WINS,
   BASE_SHINY_RATE, AURA_SHINY_RATE, CHROMA_CHARM_MULT,
   MYSTERY_EGG_SHINY_RATE, MISSION_REWARD_SHINY_RATE, EVENT_EGG_GIFT_SHINY_RATE,
   PENSION_SHINY_RATE_NONE, PENSION_SHINY_RATE_ONE, PENSION_SHINY_RATE_BOTH,

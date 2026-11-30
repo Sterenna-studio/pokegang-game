@@ -68,6 +68,7 @@ import { AUTO_COMBAT_VISUAL_MS } from '../../data/gameplay-config-data.js';
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import { esc as _esc } from '../core/escape.js';
 import { getDifficultyTier, getDifficultyBadgeHtml } from '../systems/difficultyTier.js';
+import { openZoneDifficultyMenu, refreshZoneDifficultyButton } from './zoneDifficultyMenu.js';
 import { isOnboardingZoneFrozen, isOnboardingFirstCapturePending } from '../systems/onboardingFlow.js';
 import { ensureOnboardingAmbush, ensureOnboardingStarterChoice } from './onboarding.js';
 
@@ -1722,6 +1723,7 @@ function buildZoneWindowEl(zoneId) {
     <div class="zone-headbar${degraded ? ' zone-headbar-degraded' : ''}" data-zone-hb="${zoneId}">
       <span class="headbar-name">${name}${gymDefeated ? ' [V]' : ''}${degraded ? ' ⚠' : ''}</span>
       <span class="headbar-stats">${_zoneLevelHtml(zoneId)}</span>
+      <button class="headbar-tier-btn" data-zone-tier="${zoneId}" style="display:none"></button>
       <button class="headbar-collect-btn" data-headbar-collect="${zoneId}" style="display:${(zState.pendingIncome||0) > 0 ? 'flex' : 'none'};font-family:var(--font-pixel);font-size:7px;padding:1px 6px;background:rgba(200,160,40,.25);border:1px solid var(--gold-dim);border-radius:2px;color:var(--gold);cursor:pointer;align-items:center;gap:2px">₽</button>
       <button class="headbar-close" data-close-zone="${zoneId}" title="${_t('close_zone')}">✕</button>
     </div>
@@ -1785,6 +1787,14 @@ function buildZoneWindowEl(zoneId) {
     openCollectionModal(zoneId);
   });
 
+  // Palier de difficulté : visible dès que le palier II est débloqué (cf. zoneDifficultyMenu.js)
+  const tierBtn = win.querySelector(`[data-zone-tier="${zoneId}"]`);
+  tierBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openZoneDifficultyMenu(zoneId, tierBtn);
+  });
+  refreshZoneDifficultyButton(zoneId, win);
+
   win.querySelector('.zone-viewport')?.addEventListener('dblclick', (e) => {
     if (e.target.closest('.zone-spawn')) return;
     if (e.target.closest('.zone-gym-raid-btn')) return;
@@ -1837,6 +1847,7 @@ function patchZoneWindow(zoneId, win) {
     if (statsEl) {
       statsEl.innerHTML = _zoneLevelHtml(zoneId);
     }
+    refreshZoneDifficultyButton(zoneId, headbar);
     // ₽ collect button — montant volontairement masqué (effet surprise à la collecte)
     const collectBtn = headbar.querySelector(`[data-headbar-collect="${zoneId}"]`);
     const income = zState.pendingIncome || 0;
@@ -3365,6 +3376,7 @@ function executeCombat(expectedSequenceId = null) {
   if (result.attackerWin) {
     const zoneState = state.zones[zoneId];
     if (zoneState) zoneState.combatsWon = (zoneState.combatsWon || 0) + 1;
+    globalThis.checkZoneTierUnlock?.(zoneId);
   } else {
     _notify(_t('zone_defeat_no_loot_notice', { trainer: trainerCombatName(spawnWithZone) }), 'error', 'combat');
   }
@@ -3781,6 +3793,7 @@ function executeEventBattle(expectedSequenceId = null) {
     if (win) {
       const zoneState = globalThis.state.zones[zoneId];
       if (zoneState) zoneState.combatsWon = (zoneState.combatsWon || 0) + 1;
+      globalThis.checkZoneTierUnlock?.(zoneId);
       globalThis.activateEvent(zoneId, eventDef);
       globalThis.clearZoneActivity?.(zoneId);
       logLine(_t('zone_victory_banner'), 'result');

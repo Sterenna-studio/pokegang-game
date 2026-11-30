@@ -28,7 +28,7 @@ import {
   POWER_W_ATK, POWER_W_DEF, POWER_W_SPD,
   POWER_SOFT_CAP, POWER_SOFT_RATE,
 } from '../../data/power-config-data.js';
-import { EVENT_EGG_GIFT_SHINY_RATE } from '../../data/gameplay-config-data.js';
+import { EVENT_EGG_GIFT_SHINY_RATE, ZONE_MASTERY_WINS as MASTERY_WINS } from '../../data/gameplay-config-data.js';
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import {
   createSimulationContext,
@@ -201,24 +201,99 @@ function isZoneDegraded(zoneId) {
   return state.gang.reputation < zone.rep;
 }
 
+const TIER_ROMAN = { 1: 'I', 2: 'II', 3: 'III' };
+
+function masteryForWins(wins) {
+  if (wins >= MASTERY_WINS[3]) return 3;
+  if (wins >= MASTERY_WINS[2]) return 2;
+  return 1;
+}
+
 function getZoneMastery(zoneId) {
   const state = globalThis.state;
   const z = state.zones[zoneId];
   if (!z) return 0;
-  if (z.combatsWon >= 50) return 3;
-  if (z.combatsWon >= 10) return 2;
+  return masteryForWins(z.combatsWon);
+}
+
+// ── Palier de difficulté ──────────────────────────────────────
+// La MAÎTRISE (getZoneMastery) dit quels paliers sont débloqués ; la DIFFICULTÉ
+// (getZoneDifficulty) est celui qui est réellement joué. Débloquer un palier ne
+// l'active jamais : sans choix explicite du joueur (selectedTier), la zone reste
+// au palier I. Avant, la difficulté suivait la maîtrise : à la 10e victoire d'une
+// zone les élites de 4 Pokémon niv. 36-56 apparaissaient d'un coup, sans que le
+// joueur ait rien demandé.
+function getZoneDifficulty(zoneId) {
+  const mastery = getZoneMastery(zoneId);
+  const sel = globalThis.state?.zones?.[zoneId]?.selectedTier;
+  if (Number.isInteger(sel) && sel >= 1 && sel <= mastery) return sel;
   return 1;
 }
 
-// ── Tier de difficulté sélectionné par le joueur ──────────────
-// Retourne selectedTier si le joueur en a choisi un (1–mastery),
-// sinon retourne le niveau de mastery débloqué.
-function getZoneDifficulty(zoneId) {
+// Choix du joueur. Refuse un palier verrouillé ou inconnu (retourne false).
+function setZoneDifficulty(zoneId, tier) {
+  const state = globalThis.state;
+  if (!state?.zones?.[zoneId] || !Number.isInteger(tier)) return false;
+  if (tier < 1 || tier > getZoneMastery(zoneId)) return false;
+  state.zones[zoneId].selectedTier = tier;
+  _dirty();
+  _save();
+  return true;
+}
+
+// Ce que le sélecteur de palier affiche pour chaque palier d'une zone : état (débloqué /
+// actif), niveaux des dresseurs et des élites, prime d'argent. Calculé avec les MÊMES formules
+// que la génération (trainerLevelRange, eliteTeamSpec) pour que l'aperçu ne puisse pas mentir.
+function describeZoneTiers(zoneId) {
+  const state = globalThis.state;
+  const zone = ZONE_BY_ID[zoneId];
+  if (!zone) return [];
   const mastery = getZoneMastery(zoneId);
-  const z = globalThis.state?.zones?.[zoneId];
-  const sel = z?.selectedTier;
-  if (sel && sel >= 1 && sel <= mastery) return sel;
-  return mastery;
+  const selected = getZoneDifficulty(zoneId);
+  const wins = state?.zones?.[zoneId]?.combatsWon || 0;
+  const regulars = (zone.trainers || []).map(k => TRAINER_TYPES[k]).filter(Boolean);
+  const eliteType = zone.eliteTrainer ? TRAINER_TYPES[zone.eliteTrainer] : null;
+  return [1, 2, 3].map(tier => {
+    const scaling = ZONE_DIFFICULTY_SCALING[tier];
+    const ranges = regulars.map(tr => trainerLevelRange(tr.diff, zone, scaling));
+    const elite = eliteType ? eliteTeamSpec(zone, eliteType, scaling) : null;
+    return {
+      tier,
+      roman: TIER_ROMAN[tier],
+      unlocked: tier <= mastery,
+      selected: tier === selected,
+      winsRequired: MASTERY_WINS[tier],
+      wins,
+      levelRange: ranges.length ? [Math.min(...ranges.map(r => r[0])), Math.max(...ranges.map(r => r[1]))] : null,
+      eliteRange: elite ? [elite.levelMin, elite.levelMax] : null,
+      eliteSize: elite ? elite.teamSize : 0,
+      rewardMult: scaling.rewardMult,
+    };
+  });
+}
+
+// Annonce, une seule fois par palier, qu'un palier plus difficile vient d'être
+// débloqué — sans le sélectionner. `tierSeen` = plus haut palier déjà annoncé ; absent (zone
+// jamais annoncée, y compris toute ancienne sauvegarde) il se déduit de la victoire précédente,
+// donc seule la victoire qui franchit réellement un seuil déclenche l'annonce — aucune
+// migration de sauvegarde nécessaire. À appeler juste après chaque victoire de zone (combatsWon incrémenté).
+function checkZoneTierUnlock(zoneId, context = {}) {
+  const state = globalThis.state;
+  const zs = state?.zones?.[zoneId];
+  if (!zs) return false;
+  const mastery = getZoneMastery(zoneId);
+  if (mastery <= (zs.tierSeen ?? masteryForWins((zs.combatsWon || 0) - 1))) return false;
+  zs.tierSeen = mastery;
+  if (!context.silent) {
+    const zone = ZONE_BY_ID[zoneId];
+    const name = state.lang === 'en' ? (zone?.en || zone?.fr) : zone?.fr;
+    const current = TIER_ROMAN[getZoneDifficulty(zoneId)];
+    _notify(_t(
+      `⚔ ${name} : palier ${TIER_ROMAN[mastery]} débloqué ! La zone reste au palier ${current} tant que tu ne changes rien (bouton ⚔ de la zone).`,
+      `⚔ ${name}: tier ${TIER_ROMAN[mastery]} unlocked! The zone stays on tier ${current} until you change it (⚔ button on the zone).`,
+    ), 'gold');
+  }
+  return true;
 }
 
 function getZoneAgentSlots(zoneId) {
@@ -236,33 +311,91 @@ function getZoneAgentSlots(zoneId) {
 //   mid    (diff 2)  ≈ 65-80 % du power agent  → win rate ~75 %
 //   elite  (diff 3+) ≈ 95-120 % du power agent → win rate ~50-60 %
 //   raid   (multi)   ≈ 110-150 % du power agent → win rate ~35-50 %
+//
+// Les paliers sont des CHOIX (cf. getZoneDifficulty) : chaque cran doit se lire comme
+// « le défi suivant que je peux préparer », pas comme un mur. Mesuré sur les dresseurs
+// de Route 1 (tools/test-early-balance.mjs) : palier II ≈ ×1,3 la puissance du palier I,
+// palier III ≈ ×1,7 (avant : ×1,7 puis ×3,4 — niveau ET stats se multipliaient).
+// rewardMult : argent des combats gagnés à ce palier, pour que monter vaille la peine.
 const ZONE_DIFFICULTY_SCALING = {
-  //  mastery: { levelBonus, statMult, raidChanceBonus, tripleRaidChance, potentialBoost }
-  1: { levelBonus: 0,  statMult: 1.00, raidChanceBonus: 0.00, tripleRaidChance: 0.00, potentialBoost: 0 },
-  2: { levelBonus: 6,  statMult: 1.50, raidChanceBonus: 0.08, tripleRaidChance: 0.00, potentialBoost: 1 },
-  3: { levelBonus: 18, statMult: 2.80, raidChanceBonus: 0.18, tripleRaidChance: 0.15, potentialBoost: 2 },
+  //  palier: { levelBonus, statMult, raidChanceBonus, tripleRaidChance, potentialBoost, rewardMult }
+  1: { levelBonus: 0, statMult: 1.00, raidChanceBonus: 0.00, tripleRaidChance: 0.00, potentialBoost: 0, rewardMult: 1.00 },
+  2: { levelBonus: 3, statMult: 1.15, raidChanceBonus: 0.08, tripleRaidChance: 0.00, potentialBoost: 1, rewardMult: 1.25 },
+  3: { levelBonus: 8, statMult: 1.35, raidChanceBonus: 0.18, tripleRaidChance: 0.15, potentialBoost: 2, rewardMult: 1.60 },
 };
 
-// masteryLevel (1-3) permet de renforcer les équipes ennemies selon la progression de zone.
-function makeTrainerTeam(zone, trainerKey, forcedSize, masteryLevel = 1) {
-  const trainer = TRAINER_TYPES[trainerKey];
-  if (!trainer) return [];
+// Niveaux possibles d'un dresseur ordinaire de difficulté `diff` dans `zone` au palier `scaling`.
+// Source unique : makeTrainerTeam les tire, l'aperçu du sélecteur de palier les affiche.
+function trainerLevelRange(diff, zone, scaling) {
+  const bonus = (zone?.zoneLevelBonus || 0) + scaling.levelBonus;
+  return [Math.min(100, 8 + diff * 4 + bonus), Math.min(100, 15 + diff * 6 + bonus)];
+}
+
+// Une élite est « au plus un cran au-dessus » des dresseurs ordinaires de sa zone.
+// Avant, sa difficulté ne dépendait que de son propre type (acetrainer : diff 3 + 2) : sur la
+// Route 1 (dresseurs niv. 12-21) elle alignait 4 Pokémon niv. 30-50, soit ×5 la puissance d'un
+// dresseur normal, quel que soit le palier. Plafonner par la zone ramène l'écart à ~×2,4 en
+// laissant les zones avancées, où l'élite est déjà proche des dresseurs ordinaires, quasi inchangées.
+function eliteTeamSpec(zone, trainer, scaling) {
+  const eliteDiff = Math.min(trainer.diff + 2, zoneDiffCap(zone));
+  return {
+    eliteDiff,
+    teamSize: globalThis.clamp(eliteDiff, 2, 4),
+    levelMin: Math.min(100, 10 + eliteDiff * 4 + scaling.levelBonus),
+    levelMax: Math.min(100, 20 + eliteDiff * 6 + scaling.levelBonus),
+    potential: Math.min(5, 3 + scaling.potentialBoost),
+  };
+}
+
+// Difficulté maximale d'un dresseur dans une zone : un cran au-dessus de ses dresseurs ordinaires.
+function zoneDiffCap(zone) {
+  return Math.max(1, ...(zone.trainers || []).map(k => TRAINER_TYPES[k]?.diff || 1)) + 1;
+}
+
+// Pokémon par dresseur dans un raid : 2 au plus, et pas plus que ce que ce dresseur aligne
+// ordinairement dans cette zone (1 pour un dresseur de difficulté 1).
+function raidTeamSize(trainerType, zone) {
+  return Math.min(2, globalThis.clamp(Math.min(trainerType.diff, zoneDiffCap(zone)), 1, 3));
+}
+
+function scaleStats(stats, scaling) {
+  if (scaling.statMult !== 1.0) {
+    stats.atk = Math.round(stats.atk * scaling.statMult);
+    stats.def = Math.round(stats.def * scaling.statMult);
+    stats.spd = Math.round(stats.spd * scaling.statMult);
+  }
+  return stats;
+}
+
+function makeEliteTeam(zone, trainer, scaling) {
+  const spec = eliteTeamSpec(zone, trainer, scaling);
+  const team = [];
+  for (let i = 0; i < spec.teamSize; i++) {
+    const sp = globalThis.pick(zone.pool);
+    const level = globalThis.randInt(spec.levelMin, spec.levelMax);
+    const stats = scaleStats(globalThis.calculateStats({ species_en: sp, level, nature: 'hardy', potential: spec.potential }), scaling);
+    team.push({ species_en: sp, level, stats });
+  }
+  return { team, eliteDiff: spec.eliteDiff };
+}
+
+// masteryLevel (1-3) = palier de difficulté joué (cf. getZoneDifficulty).
+// diffCap borne la difficulté du dresseur (raids : cf. zoneDiffCap).
+function makeTrainerTeam(zone, trainerKey, forcedSize, masteryLevel = 1, diffCap = Infinity) {
+  const trainerType = TRAINER_TYPES[trainerKey];
+  if (!trainerType) return [];
+  const trainer = diffCap < trainerType.diff ? { ...trainerType, diff: diffCap } : trainerType;
   const clamp = globalThis.clamp;
   const teamSize = forcedSize ?? clamp(trainer.diff, 1, 3);
   const scaling = ZONE_DIFFICULTY_SCALING[masteryLevel] || ZONE_DIFFICULTY_SCALING[1];
   const team = [];
   for (let i = 0; i < teamSize; i++) {
     const sp = globalThis.pick(zone.pool);
-    const baseLevel = globalThis.randInt(8 + trainer.diff * 4, 15 + trainer.diff * 6);
-    const level = Math.min(100, baseLevel + (zone.zoneLevelBonus || 0) + scaling.levelBonus);
+    const [levelMin, levelMax] = trainerLevelRange(trainer.diff, zone, scaling);
+    const level = globalThis.randInt(levelMin, levelMax);
     const potential = Math.min(5, 2 + scaling.potentialBoost);
-    const stats = globalThis.calculateStats({ species_en: sp, level, nature: 'hardy', potential });
     // Multiplier les stats offensives/défensives selon le scaling
-    if (scaling.statMult !== 1.0) {
-      stats.atk = Math.round(stats.atk * scaling.statMult);
-      stats.def = Math.round(stats.def * scaling.statMult);
-      stats.spd = Math.round(stats.spd * scaling.statMult);
-    }
+    const stats = scaleStats(globalThis.calculateStats({ species_en: sp, level, nature: 'hardy', potential }), scaling);
     team.push({ species_en: sp, level, stats });
   }
   return team;
@@ -297,7 +430,10 @@ function makeRaidSpawn(zone, zoneId, masteryLevel = 1, { roster = null } = {}) {
       trainer: forced
         ? { ...base, sprite: forced.sprite || base.sprite || key, fr: forced.fr ?? base.fr, en: forced.en ?? base.en }
         : base,
-      team: makeTrainerTeam(zone, key, 2, masteryLevel),
+      // Un raid mélange des dresseurs de la zone et son élite. Sans plafond, une zone faible
+      // (Route 1 : dresseurs à 1 Pokémon niv. 12-21) recevait des raids de 6 Pokémon dont l'élite
+      // à niv. 20-33, soit ×6,6 la puissance d'un dresseur normal (×2-3 dans les zones avancées).
+      team: makeTrainerTeam(zone, key, raidTeamSize(base, zone), masteryLevel, zoneDiffCap(zone)),
     });
     usedKeys.push(key);
   }
@@ -344,7 +480,17 @@ function _trackSpawnEncounter(spawn) {
   }
 }
 
+// Les dresseurs et raids portent le palier auquel ils ont été générés : la prime de
+// difficulté (applyCombatResult) suit ce palier, pas celui sélectionné au moment du combat.
 function spawnInZone(zoneId) {
+  const spawn = _spawnInZoneAtCurrentTier(zoneId);
+  if (spawn && (spawn.type === 'trainer' || spawn.type === 'raid')) {
+    spawn.difficultyTier = getZoneDifficulty(zoneId);
+  }
+  return spawn;
+}
+
+function _spawnInZoneAtCurrentTier(zoneId) {
   cleanExpiredZoneActivities(); // purge les événements expirés avant de spawner
   const state = globalThis.state;
   const zone = ZONE_BY_ID[zoneId];
@@ -405,30 +551,15 @@ function spawnInZone(zoneId) {
     }
   }
 
-  // 3. Elite trainer (mastery >= 2, i.e. 10+ wins in zone)
-  if (!eventLocked && mastery >= 2 && zone.eliteTrainer && r < chestChance + 0.13) {
+  // 3. Elite trainer (maîtrise >= 2, i.e. 10+ victoires dans la zone). C'est la maîtrise
+  // débloquée qui ouvre les élites ; le palier joué n'en règle que la force.
+  if (!eventLocked && getZoneMastery(zoneId) >= 2 && zone.eliteTrainer && r < chestChance + 0.13) {
     const trainerKey = zone.eliteTrainer;
     const trainer = TRAINER_TYPES[trainerKey];
     if (trainer) {
-      // Elite: boosted difficulty (diff+2), bigger team, meilleures récompenses
-      // Le scaling mastery s'applique en plus du boost élite de base
-      const eliteDiff = trainer.diff + 2;
-      const clamp = globalThis.clamp;
-      const teamSize = clamp(eliteDiff, 2, 4);
-      const team = [];
-      for (let i = 0; i < teamSize; i++) {
-        const sp = globalThis.pick(zone.pool);
-        const baseLevel = globalThis.randInt(10 + eliteDiff * 4, 20 + eliteDiff * 6);
-        const level = Math.min(100, baseLevel + diffScaling.levelBonus);
-        const potential = Math.min(5, 3 + diffScaling.potentialBoost);
-        const stats = globalThis.calculateStats({ species_en: sp, level, nature: 'hardy', potential });
-        if (diffScaling.statMult !== 1.0) {
-          stats.atk = Math.round(stats.atk * diffScaling.statMult);
-          stats.def = Math.round(stats.def * diffScaling.statMult);
-          stats.spd = Math.round(stats.spd * diffScaling.statMult);
-        }
-        team.push({ species_en: sp, level, stats });
-      }
+      // Élite : équipe plus grande, meilleures récompenses, au plus un cran au-dessus des
+      // dresseurs de la zone (eliteTeamSpec) ; le palier choisi s'applique en plus.
+      const { team, eliteDiff } = makeEliteTeam(zone, trainer, diffScaling);
       const eliteTrainer = {
         ...trainer,
         fr: '⭐ ' + trainer.fr,
@@ -937,7 +1068,10 @@ function applyCombatResult(result, playerTeamIds, trainerData, context = {}) {
       const _moneyMult  = 1 + (_lvlBonuses.moneyMult || 0);
       // Appliquer le multiplicateur de tier de difficulté
       const _tierMult = result.tier?.rewardMult ?? 1;
-      const _finalReward = Math.round(result.reward * _moneyMult * _tierMult);
+      // Prime du palier de difficulté choisi, figée à l'apparition du dresseur : changer de
+      // palier après coup ne peut ni gonfler ni retirer la récompense.
+      const _diffMult = ZONE_DIFFICULTY_SCALING[trainerData.difficultyTier]?.rewardMult ?? 1;
+      const _finalReward = Math.round(result.reward * _moneyMult * _tierMult * _diffMult);
       const zs = initZone(trainerData.zoneId);
       zs.pendingIncome = (zs.pendingIncome || 0) + _finalReward;
       result = { ...result, reward: _finalReward }; // mise à jour pour le log
@@ -1223,6 +1357,7 @@ function triggerGymRaid(zoneId, isAuto) {
       state.stats.totalFights++;
       state.stats.totalFightsWon++;
       zs.combatsWon = (zs.combatsWon || 0) + 1;
+      checkZoneTierUnlock(zoneId);
       zs.gymDefeated = true;
       const zoneName = state.lang === 'en' ? (zone.en || zone.fr) : zone.fr;
       _notify(_t(`🏆 RAID AUTO — ${zoneName} vaincu ! +${reward}₽`, `🏆 AUTO RAID — ${zoneName} defeated! +${reward}₽`), 'gold');
@@ -1468,6 +1603,15 @@ Object.assign(globalThis, {
   _zsys_resumeAllZoneTimers:          _resumeAllZoneTimers,
   _zsys_prepareOfflineCatchupForDev:  _prepareOfflineCatchupForDev,
   ZONE_DIFFICULTY_SCALING,
+  // Palier de difficulté (choix du joueur) — cf. getZoneDifficulty
+  setZoneDifficulty,
+  describeZoneTiers,
+  checkZoneTierUnlock,
+  trainerLevelRange,
+  eliteTeamSpec,
+  makeEliteTeam,
+  MASTERY_WINS,
+  TIER_ROMAN,
 });
 
 export {};
