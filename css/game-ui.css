@@ -66,11 +66,18 @@
     }
     .headbar-close:hover { opacity: 1; color: var(--red); }
 
+    /* Les fenêtres de zone remplissent la place que le HQ voisin laisse (flex: 1 1 380px dans
+       #zonesTopArea) et la grille en déduit son nombre de colonnes : 2 si 772px tiennent, 1 sinon.
+       Aucun breakpoint écran — c'est la largeur du conteneur qui décide, donc le même résultat
+       dans une iframe itch.io de 1200px que dans un onglet. Plafonné à 2 colonnes comme avant. */
     #zoneWindows {
       display: grid;
-      grid-template-columns: repeat(2, 380px);
+      grid-template-columns: repeat(auto-fill, 380px);
       gap: 12px;
       align-items: flex-start;
+      flex: 1 1 380px;
+      min-width: 0;
+      max-width: calc(2 * 380px + 12px);
     }
 
     .zone-window {
@@ -497,6 +504,7 @@
     body.onboarding-focus #zoneWindows {
       display: flex;
       justify-content: center;
+      max-width: none;
     }
     body.onboarding-focus .zone-window {
       width: min(760px, 96vw);
@@ -3917,6 +3925,12 @@
     /* zonesTopArea in v2 mode → gang base takes full row */
     #zonesTopArea.gb-v2-mode { flex-direction: column; }
     #zonesTopArea.gb-v2-mode #gangBaseContainer { width: 100%; max-width: 100%; }
+    /* En colonne, flex-basis porterait sur la hauteur : on revient à la grille 2×380 d'origine. */
+    #zonesTopArea.gb-v2-mode #zoneWindows {
+      flex: none;
+      max-width: none;
+      grid-template-columns: repeat(2, 380px);
+    }
 
     /* ════════════════════════════════════════════════════════════
        GANG BASE — V2 LAYOUT
