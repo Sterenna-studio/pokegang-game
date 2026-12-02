@@ -82,7 +82,8 @@ If email confirmations are enabled, new users may need to confirm their email be
 | Page the player signs up from | Confirmation link returns to |
 |---|---|
 | `pokegang.sterenna.fr` | `https://pokegang.sterenna.fr/` |
-| itch.io iframe or any unknown host | `https://pokegang.sterenna.fr/` |
+| itch.io iframe (`*.itch.zone`, `*.hwcdn.st`, `*.itch.io`) | `https://sterenna.itch.io/pokegang` |
+| any other unknown host | `https://pokegang.sterenna.fr/` |
 | `lab.sterenna.fr` (QA) | `https://lab.sterenna.fr/` |
 | `localhost`, `127.0.0.1`, `*.localhost` | the current origin (any port) |
 

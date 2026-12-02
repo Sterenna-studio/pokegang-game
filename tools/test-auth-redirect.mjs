@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { PRODUCTION_SITE_URL, resolveAuthRedirectUrl } from '../modules/systems/authRedirect.js';
+import { ITCH_GAME_URL, PRODUCTION_SITE_URL, resolveAuthRedirectUrl } from '../modules/systems/authRedirect.js';
 
 const at = (hostname, origin = `https://${hostname}`) => ({ hostname, origin });
 
@@ -16,8 +16,14 @@ assert.equal(
   PRODUCTION_SITE_URL,
 );
 
-// ── itch.io et hôtes inconnus : retour sur le site, jamais sur l'iframe ni localhost ──
-for (const host of ['html-classic.itch.zone', 'sterenna.itch.io', 'preview.example.org', '']) {
+// ── itch.io : retour sur la page itch du jeu (projet Supabase dédié, comptes distincts du site) ──
+assert.equal(ITCH_GAME_URL, 'https://sterenna.itch.io/pokegang');
+for (const host of ['html-classic.itch.zone', 'v6p9d9t4.ssl.hwcdn.st', 'sterenna.itch.io']) {
+  assert.equal(resolveAuthRedirectUrl(at(host)), ITCH_GAME_URL, `itch host ${host}`);
+}
+
+// ── hôtes inconnus : retour sur le site, jamais sur une iframe ni localhost ──
+for (const host of ['preview.example.org', 'notitch.io.evil.example', '']) {
   assert.equal(resolveAuthRedirectUrl(at(host)), PRODUCTION_SITE_URL, `host ${JSON.stringify(host)}`);
 }
 assert.equal(resolveAuthRedirectUrl(null), PRODUCTION_SITE_URL);
