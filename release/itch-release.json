@@ -1,6 +1,6 @@
 {
-  "version": "0.6.1",
+  "version": "0.7.0",
   "channel": "open beta",
-  "uploadFile": "pokegang-v0.6.1-itch.zip",
-  "itchDevlogType": "minor_update"
+  "uploadFile": "pokegang-v0.7.0-itch.zip",
+  "itchDevlogType": "major_update"
 }

@@ -1,8 +1,40 @@
-# PokéGang v0.6.1 — Eggs, Legends & a Living Hideout
+# PokéGang v0.7.0 — Your Gang, Your Pace
 
-**itch.io devlog type:** Minor Update
+**itch.io devlog type:** Major Update
 
-Since v0.5.2, PokéGang has grown in three directions: the **legendary quests** now play like real fights, **eggs** finally have a proper life inside your base, and the **Vivarium** (your hideout's living scene) has become something you can actually watch, click and explore.
+Since v0.5.2, PokéGang has grown in many directions at once. You now **choose how hard each zone gets**, your **Agents can actually get started** and your **advisor gives real business advice**. Behind that: the **legendary quests** play like real fights, **eggs** have a proper life inside your base, and the **Vivarium** (your hideout's living scene) can be watched, clicked and explored.
+
+## 🎚️ You choose how hard it gets
+
+Harder difficulty tiers used to switch themselves on: reach 10 wins in a zone and its trainers suddenly jumped, elites included. That is over.
+
+- A zone unlocks **Tier II after 10 wins** and **Tier III after 50**, but it **stays on the tier you chose**. Nothing gets harder behind your back.
+- A new **⚔ button in the zone's header** (it appears once Tier II is unlocked) opens the difficulty menu: trainer levels, the elite team you will face, and the reward bonus — **×1.25 money at Tier II, ×1.6 at Tier III**. You can step back down at any time.
+- The curve itself was rebuilt so each tier reads as "the next challenge I can prepare for": Tier II is about **1.3×** the strength of Tier I, Tier III about **1.7×** (it used to be 1.7× and 3.4×).
+- **Elites and raids** no longer ignore the zone they appear in: on Route 1, an elite now fields 2 Pokémon around Lv.18–32 instead of 4 around Lv.30–50.
+- Your Agents follow the tier you pick for their zone.
+
+> **Existing saves:** zones that had silently reached Tier II or III go back to **Tier I**. Pick your old tier again from the ⚔ button; your unlocks are kept.
+
+## 🤝 Agents that can actually get started
+
+- **A defeat no longer costs you reputation when it comes from automation.** Agents (and your Boss on auto) can lose fights without eating your REP, which used to push zones back under their threshold. Fights *you* start still cost −5 on a defeat. An Agent still pays for a loss with energy and, eventually, a stay in prison.
+- **Team slots now follow the Agent's level**: **1 Pokémon at recruitment, a 2nd slot at Lv.5, a 3rd at Lv.15** (it used to be locked behind promotion ranks, up to Lv.25). The Agent screen reads "Team slots: n / 3 — next slot at Lv.X", every locked slot shows its level, and unlocking one is announced. Ranks and promotions are untouched: they still give their power bonus.
+- A defeated Agent now earns **30% of a win's XP**, so even a struggling recruit keeps progressing.
+
+## 💬 Your advisor talks business
+
+The advisor (bottom-left) now speaks up when it spots something worth your time, with the usual "!" badge, a notification and a button:
+
+- **Too many Pokémon, many worthless in combat?** It points out your ★1-2 that are worse than a copy you already own, quotes what they are worth at the market, and opens the bulk-sell screen ready to go. The same goes for ★3-4 duplicates.
+- **Promising Pokémon asleep in the PC?** It suggests the **training room**, where they level up on their own.
+- **An Agent that keeps losing?** It suggests switching them to **capture-only** (Combat and Raid off, Capture on) while they level up — one click — or giving them better Pokémon.
+
+Each tip is said once, and only again if the situation gets worse.
+
+## 🔐 Account confirmation e-mails
+
+The link in the confirmation e-mail no longer points to a broken address: from the website it brings you back to the game, from the itch.io version it brings you back to the itch page. (The itch.io version and the website use separate accounts.)
 
 ## 🐣 Eggs, Agents and the Daycare
 
@@ -70,9 +102,41 @@ Have fun! 💜
 
 ---
 
-# 🇫🇷 PokéGang v0.6.1 — Œufs, légendaires et repaire vivant
+# 🇫🇷 PokéGang v0.7.0 — Votre gang, votre rythme
 
-Depuis la v0.5.2, PokéGang a grandi dans trois directions : les **quêtes légendaires** se jouent désormais comme de vrais combats, les **œufs** ont enfin une vraie vie dans la base, et le **Vivarium** (la scène vivante de votre repaire) est devenu quelque chose qu'on peut regarder, cliquer et explorer.
+Depuis la v0.5.2, PokéGang a grandi dans de nombreuses directions à la fois. Vous **choisissez désormais la difficulté de chaque zone**, vos **Agents peuvent enfin démarrer** et votre **conseiller donne de vrais conseils de gestion**. Derrière : les **quêtes légendaires** se jouent comme de vrais combats, les **œufs** ont une vraie vie dans la base, et le **Vivarium** (la scène vivante de votre repaire) se regarde, se clique et s'explore.
+
+## 🎚️ Vous choisissez la difficulté
+
+Les paliers de difficulté plus durs s'activaient tout seuls : à 10 victoires dans une zone, les dresseurs (et les élites) faisaient un bond d'un coup. C'est terminé.
+
+- Une zone débloque le **palier II après 10 victoires** et le **palier III après 50**, mais elle **reste au palier que vous avez choisi**. Rien ne devient plus dur dans votre dos.
+- Un nouveau **bouton ⚔ dans l'en-tête de la zone** (visible dès que le palier II est débloqué) ouvre le menu de difficulté : niveaux des dresseurs, équipe d'élite que vous allez affronter et bonus de gains — **×1,25 d'argent au palier II, ×1,6 au palier III**. On peut redescendre à tout moment.
+- La courbe elle-même a été refaite pour que chaque palier se lise comme « le défi suivant que je peux préparer » : le palier II vaut environ **1,3×** la force du palier I, le palier III environ **1,7×** (avant : 1,7× puis 3,4×).
+- **Élites et raids** ne font plus abstraction de leur zone : sur Route 1, une élite aligne maintenant 2 Pokémon autour du niv. 18–32 au lieu de 4 autour du niv. 30–50.
+- Vos Agents suivent le palier choisi pour leur zone.
+
+> **Sauvegardes existantes :** les zones qui avaient atteint le palier II ou III sans que vous le demandiez repassent au **palier I**. Rechoisissez votre ancien palier avec le bouton ⚔ ; vos déblocages sont conservés.
+
+## 🤝 Des Agents qui peuvent enfin démarrer
+
+- **Une défaite provoquée par l'automatisation ne coûte plus de réputation.** Les Agents (et votre Boss en automatique) peuvent perdre un combat sans entamer votre REP, ce qui faisait repasser des zones sous leur seuil. Les combats que *vous* lancez coûtent toujours −5 en cas de défaite. Un Agent paie toujours une défaite en énergie et, à terme, par un séjour en prison.
+- **Les slots d'équipe suivent maintenant le niveau de l'Agent** : **1 Pokémon à la recrue, un 2e slot au niv. 5, un 3e au niv. 15** (avant : liés aux grades, jusqu'au niv. 25). L'écran Agent affiche « Slots d'équipe : n / 3 — prochain slot au niv. X », chaque slot verrouillé indique son niveau, et un déblocage est annoncé. Les grades et les promotions ne changent pas : ils donnent toujours leur bonus de puissance.
+- Un Agent battu gagne maintenant **30 % de l'XP d'une victoire** : même une recrue en difficulté continue de progresser.
+
+## 💬 Votre conseiller parle business
+
+Le conseiller (en bas à gauche) intervient maintenant quand il repère quelque chose qui mérite votre temps, avec le « ! » habituel, une notification et un bouton :
+
+- **Trop de Pokémon, dont beaucoup ne valent rien en combat ?** Il vous signale vos ★1-2 moins bons qu'un exemplaire que vous possédez déjà, indique ce qu'ils valent au marché et ouvre la vente en masse, déjà préparée. Idem pour les doublons ★3-4.
+- **Des Pokémon prometteurs qui dorment au PC ?** Il suggère la **salle d'entraînement**, où ils prennent des niveaux tout seuls.
+- **Un Agent qui perd trop ?** Il suggère de le passer en **capture seule** (Combat et Raid coupés, Capture active) le temps qu'il monte en niveau — en un clic — ou de lui donner de meilleurs Pokémon.
+
+Chaque conseil n'est dit qu'une fois, et ne revient que si la situation s'aggrave.
+
+## 🔐 E-mails de confirmation de compte
+
+Le lien du mail de confirmation ne mène plus vers une adresse cassée : depuis le site, il vous ramène au jeu ; depuis la version itch.io, il vous ramène à la page itch. (La version itch.io et le site utilisent des comptes séparés.)
 
 ## 🐣 Œufs, Agents et Pension
 
