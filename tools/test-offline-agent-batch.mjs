@@ -57,7 +57,7 @@ async function prepareAgentModule() {
   );
   await writeFile(path.join(tmpRoot, 'zoneCombat.mjs'), 'export function resolveTrainerCombat() { throw new Error("combat not expected"); }\n');
   await writeFile(path.join(tmpRoot, 'gameplay-config-data.mjs'), 'export const AUTO_COMBAT_VISUAL_MS = 1; export const AGENT_PRISON_MS = 3600000; export const AGENT_DEFEAT_XP_RATIO = 0.3;\n');
-  await writeFile(path.join(tmpRoot, 'agentSlots.mjs'), 'export const teamSlotsForLevel = level => (level >= 6 ? 3 : 2);\n');
+  await writeFile(path.join(tmpRoot, 'agentSlots.mjs'), 'export const teamSlotsForLevel = level => (level >= 15 ? 3 : level >= 5 ? 2 : 1);\n');
   await writeFile(path.join(tmpRoot, 'onboardingFlow.mjs'), 'export function isOnboardingFreeAgentPending() { return false; }\n');
   await writeFile(path.join(tmpRoot, 'eventBus.mjs'), `
     export const EVENTS = {
@@ -137,8 +137,8 @@ try {
     assert.equal(saves, 0, 'the real resolver does not persist during a batch tick');
     assert.equal(uiCalls, 0, 'the real resolver does not refresh UI during a batch tick');
     assert.equal(metrics.deferredSaveCalls, 120);
-    // One deferred refresh per tick, plus one when the Agent crosses Lv.6 (3rd team slot
-    // unlocks: 120 captures x 5 XP = 600 XP => Lv.6, not Lv.7) and its card must be redrawn.
+    // One deferred refresh per tick, plus one when the Agent crosses Lv.5 (2nd team slot
+    // unlocks: 120 captures x 5 XP = 600 XP => Lv.6, never Lv.15) and its card must be redrawn.
     assert.equal(metrics.deferredUiRefreshes, 121);
     assert.equal(captures.length, 120);
     assert.equal(captures[0].sold, true);

@@ -101,7 +101,7 @@ Les agents gagnent de l'XP à chaque action (capture, combat, coffre). Formule d
 | Élite [gang] *(4 premiers)* | 100 | ×1,5 |
 | Général [gang] | 100 | ×1,35 |
 
-**Slots d'équipe Pokémon** : ils dépendent du **niveau** de l'agent, pas de son grade (table `AGENT_SLOT_UNLOCK_LEVELS`, `data/game-config-data.js`). Une recrue démarre avec **2 slots** et gagne le **3e au niveau 6**. L'écran Agent affiche « Slots d'équipe : n / 3 — prochain slot au niv. X » et le niveau de chaque slot verrouillé. Un agent battu gagne 30 % de l'XP d'une victoire, pour continuer à progresser.
+**Slots d'équipe Pokémon** : ils dépendent du **niveau** de l'agent, pas de son grade (table `AGENT_SLOT_UNLOCK_LEVELS`, `data/game-config-data.js`). Une recrue démarre avec **1 slot**, gagne le **2e au niveau 5** et le **3e au niveau 15**. L'écran Agent affiche « Slots d'équipe : n / 3 — prochain slot au niv. X » et le niveau de chaque slot verrouillé. Un agent battu gagne 30 % de l'XP d'une victoire, pour continuer à progresser.
 
 La **puissance de combat** d'un agent = `(stat combat × 10 + puissance de son équipe Pokémon) × bonus de grade`.
 

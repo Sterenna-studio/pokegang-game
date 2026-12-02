@@ -87,20 +87,32 @@ for (const [i, id] of EARLY.entries()) {
   lines.push(`  ${id.padEnd(16)} élite I ${String(Math.round(e1 / bossPower * 100)).padStart(3)} %  II ${String(Math.round(e2 / bossPower * 100)).padStart(3)} %   raid I ${String(Math.round(r1 / bossPower * 100)).padStart(3)} %  II ${String(Math.round(r2 / bossPower * 100)).padStart(3)} %   (dresseur I : Lv.${early[id][1].normal.lo}–${early[id][1].normal.hi})`);
 }
 
-// ── Agent récent : utile tout de suite ? (2 slots dès la recrue, grade Grunt ×0,9) ──
-// Deux Pokémon niv. 15 ★3 (capturés en route), face à un dresseur de Route 1, avec la
-// formule de résolution de zoneCombat (jets ±15 %).
-const agentPower = Math.round(0.9 * ['pidgey', 'rattata'].reduce(
-  (sum, sp) => sum + pokemonPower(g.calculateStats({ species_en: sp, level: 15, nature: 'hardy', potential: 3 })), 0));
-Math.random = seededRandom(7);
-let wins = 0;
-const FIGHTS = 2000;
-for (let i = 0; i < FIGHTS; i++) {
-  const enemy = teamPower(g._zsys_makeTrainerTeam(ZONE_BY_ID.route1, 'youngster', undefined, 1));
-  if (agentPower * (0.85 + Math.random() * 0.3) >= enemy * (0.85 + Math.random() * 0.3)) wins++;
+// ── Agents au fil de leurs slots (AGENT_SLOT_UNLOCK_LEVELS = [1, 5, 15], grade Grunt ×0,9) ──
+// Face à un dresseur de Route 1 palier I, avec la formule de résolution de zoneCombat (jets ±15 %).
+// Une recrue n'a qu'UN Pokémon : sa réussite dépend donc beaucoup de ce Pokémon — c'est ce que le
+// conseiller (« équipe-le mieux » / capture seule) doit rattraper. Le 2e slot (niv. 5) la rend sûre.
+function agentWinRateWith(team) {
+  const power = Math.round(0.9 * team.reduce(
+    (sum, [sp, level, potential]) => sum + pokemonPower(g.calculateStats({ species_en: sp, level, nature: 'hardy', potential })), 0));
+  Math.random = seededRandom(7);
+  let won = 0;
+  const FIGHTS = 2000;
+  for (let i = 0; i < FIGHTS; i++) {
+    const enemy = teamPower(g._zsys_makeTrainerTeam(ZONE_BY_ID.route1, 'youngster', undefined, 1));
+    if (power * (0.85 + Math.random() * 0.3) >= enemy * (0.85 + Math.random() * 0.3)) won++;
+  }
+  return { power, rate: won / FIGHTS };
 }
-const agentWinRate = wins / FIGHTS;
-lines.push('', `Agent récent (2 Pokémon niv. 15 ★3, puissance ${agentPower}) vs dresseur Route 1 palier I : ${(agentWinRate * 100).toFixed(0)} % de victoires`);
+const agentCases = [
+  ['recrue, 1 Pokémon niv. 10 ★2 (faible)', [['pidgey', 10, 2]]],
+  ['recrue, 1 Pokémon niv. 15 ★3', [['pidgey', 15, 3]]],
+  ['recrue, 1 Pokémon niv. 20 ★3 (bien choisi)', [['rattata', 20, 3]]],
+  ['niv. 5, 2 Pokémon niv. 15 ★3', [['pidgey', 15, 3], ['rattata', 15, 3]]],
+];
+const agentRates = agentCases.map(([label, team]) => ({ label, ...agentWinRateWith(team) }));
+lines.push('', 'Agent vs dresseur Route 1 palier I (victoires)');
+for (const r of agentRates) lines.push(`  ${r.label.padEnd(44)} puissance ${String(r.power).padStart(4)}  ${(r.rate * 100).toFixed(0).padStart(3)} %`);
+const [weakRecruit, midRecruit, goodRecruit, twoSlots] = agentRates.map(r => r.rate);
 
 console.log(lines.join('\n'));
 
@@ -124,6 +136,11 @@ for (const id of EARLY) {
 // 4. Une élite reste un cran au-dessus d'un dresseur, pas une autre catégorie : < ×4 à Route 1.
 assert.ok(route1[1].elite.power / route1[1].normal.power < 4, 'Route 1 elite is < 4x a regular trainer');
 // 5. Un Agent récent bat un dresseur de Route 1 la plupart du temps.
-assert.ok(agentWinRate >= 0.6, `a fresh Agent should usually win on Route 1 (got ${(agentWinRate * 100).toFixed(0)} %)`);
+// 5. Agents : une recrue bien équipée gagne la plupart du temps, la plus faible reste jouable (pas un mur),
+//    et le 2e slot (niv. 5) la rend fiable.
+assert.ok(goodRecruit >= 0.6, `a recruit with one good Pokémon should usually win (got ${(goodRecruit * 100).toFixed(0)} %)`);
+assert.ok(midRecruit >= 0.3, `a recruit with one average Pokémon should still win a fair share (got ${(midRecruit * 100).toFixed(0)} %)`);
+assert.ok(weakRecruit >= 0.15, `even the weakest recruit must not be hopeless on Route 1 (got ${(weakRecruit * 100).toFixed(0)} %)`);
+assert.ok(twoSlots >= 0.9, `with its 2nd slot an Agent should be reliable (got ${(twoSlots * 100).toFixed(0)} %)`);
 
 console.log('\nearly-game balance: Lv.25 -> Lv.50 cliff guards OK');

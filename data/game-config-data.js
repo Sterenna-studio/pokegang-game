@@ -99,11 +99,13 @@ const TITLE_BONUSES = {
 };
 
 // Niveau d'Agent auquel chaque slot d'équipe Pokémon se débloque (index = slot).
-// Une recrue démarre avec 2 slots : à 1 seul Pokémon elle perdait presque tous ses
-// combats, ne gagnait donc pas d'XP et restait bloquée. Le 3e slot arrive au niv. 6
-// (≈ 450 XP cumulés), soit quelques dizaines de victoires de zone.
+// Une recrue démarre avec 1 slot, le 2e arrive au niv. 5 (≈ 300 XP cumulés), le 3e au niv. 15.
+// Avant (grade) : 1 slot jusqu'au niv. 25, ce qui figeait les recrues ; les paliers sont donc
+// nettement plus précoces, mais pas offerts d'emblée. Une recrue à 1 Pokémon gagne ~25-45 % de
+// ses combats sur Route 1 (tools/test-early-balance.mjs) : l'XP de consolation sur défaite
+// (AGENT_DEFEAT_XP_RATIO) et la capture seule proposée par le conseiller compensent.
 // Logique dans modules/systems/agentSlots.js.
-const AGENT_SLOT_UNLOCK_LEVELS = [1, 1, 6];
+const AGENT_SLOT_UNLOCK_LEVELS = [1, 5, 15];
 
 // Labels d'affichage par grade (FR / EN)
 // Pour 'elite' et 'general', le nom du gang est ajouté dynamiquement
