@@ -12,9 +12,11 @@
 //   - lab.sterenna.fr (QA)  → sa propre origine, pour tester le flux de bout en bout ;
 //   - localhost / *.localhost → l'origine courante (dev : le serveur local
 //                              tourne sur un port variable, rien n'est codé en dur) ;
-//   - tout le reste (itch.io, hôte inconnu, iframe) → URL de production : une
-//     page itch n'est pas un endroit où revenir, la confirmation se fait sur le
-//     site et le compte (même projet Supabase) fonctionne ensuite dans le build itch.
+//   - tout le reste (itch.io, hôte inconnu, iframe) → URL de production, FAUTE DE MIEUX.
+//     Attention : itch utilise un projet Supabase DÉDIÉ (ojklmobv…, cf. nitro-supabase.js)
+//     distinct de celui du site (nmdjrcsw…, via Nitro) : un compte créé sur itch n'existe pas
+//     sur le site. Le lien confirme bien l'e-mail, mais le joueur doit revenir sur la page itch
+//     pour se connecter. Si l'URL de la page itch est connue, l'utiliser ici serait préférable.
 //
 //  Supabase ne suit `emailRedirectTo` que s'il figure dans « Redirect URLs » ;
 //  sinon il retombe sur le Site URL sans erreur. Le Dashboard doit donc aussi

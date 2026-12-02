@@ -90,10 +90,30 @@ Without `emailRedirectTo`, Supabase uses the project's **Site URL**; a project l
 default points that at `http://localhost:3000`, which is how a player received a
 confirmation link to localhost. The code now always names a target, but Supabase only
 honours it if it is allow-listed, and silently falls back to the Site URL otherwise.
-So, **in the Supabase Dashboard** (Authentication → URL Configuration), for **every**
-project that serves PokéGang accounts (the web project and the dedicated itch project):
+PokéGang talks to **two different Supabase projects**, with **separate accounts**:
 
-1. **Site URL** = `https://pokegang.sterenna.fr/` (never localhost).
+| Where the player is | Supabase project | Credentials come from | Site URL measured on 2026-12-02 |
+|---|---|---|---|
+| `pokegang.sterenna.fr` (web) | `nmdjrcswlnydglrxaivx` (shared with Nitro) | `https://nitro.sterenna.fr/shared/config.js` | `https://nitro.sterenna.fr/` |
+| itch.io build | `ojklmobvafovftqvevzh` (dedicated PokéGang project) | bundled in `modules/nitro/nitro-supabase.js` | **`http://localhost:3000`** (project default — the reported bug) |
+| `lab.sterenna.fr` (QA) | none (Nitro only allows the production origin) | — | — |
+| local dev | `ojklmobvafovftqvevzh` via `config.js` | `config.js` | same as itch |
+
+An account created on itch does **not** exist on the website, and vice versa. The two projects must
+each be configured. The probe that produced the table above needs no account:
+`curl -sI "<project-url>/auth/v1/verify?token=x&type=signup&redirect_to=<url>"` redirects to
+`redirect_to` if it is allow-listed, otherwise to the Site URL.
+
+So, **in the Supabase Dashboard** (Authentication → URL Configuration):
+
+- Project `ojklmobv…` (itch): set **Site URL** to a real page (the itch game page, or the website),
+  never localhost.
+- Project `nmdjrcsw…` (web, shared with Nitro): **leave the Site URL alone** (Nitro uses it); only
+  add the Redirect URLs below so the game's explicit target is honoured.
+
+Redirect URLs, on both projects:
+
+1. (Site URL rule above.)
 2. **Redirect URLs** must contain:
    - `https://pokegang.sterenna.fr/**`
    - `https://lab.sterenna.fr/**` (QA previews)
