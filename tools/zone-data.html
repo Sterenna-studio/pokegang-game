@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>PokéGang · Données des zones</title><link rel="stylesheet" href="./lab.css"></head>
+<body><header><nav><a href="./">← Outils du lab</a></nav><p class="eyebrow">PokéGang · laboratoire</p><h1>Données des zones : spawns, dresseurs, paliers</h1><p>Probabilités calculées à partir du code du jeu, par zone et par palier de difficulté. Lecture seule : aucune sauvegarde n’est lue ni modifiée. Version statique, avec les constats de lecture du code : <code>docs/balance-sheet/</code> dans le dépôt.</p></header>
+<main id="lab" hidden>
+<section class="panel"><div class="row">
+<label>Région<select id="fRegion"></select></label>
+<label>Type<select id="fType"></select></label>
+<label>Palier joué<select id="fTier"></select></label>
+<label>Situation<select id="fScenario"></select></label>
+<label>Recherche<input id="fSearch" type="search" placeholder="nom ou identifiant" autocomplete="off"></label>
+</div><p id="status" role="status">Chargement de la planche…</p><p id="scenarioHelp"></p></section>
+<section><h2>Zones</h2><p>Cliquer une ligne pour le détail (espèces, dresseurs, élites, raids). Cliquer un en-tête pour trier.</p><div class="table-scroll"><table id="zones"><thead></thead><tbody></tbody></table></div></section>
+<section id="detail" class="panel" hidden><h2 id="detailTitle"></h2><p id="detailFacts"></p>
+<h3>Par palier</h3><div class="table-scroll"><table id="tierTable"><thead></thead><tbody></tbody></table></div>
+<h3>Dresseurs au palier choisi</h3><div class="table-scroll"><table id="trainerTable"><thead></thead><tbody></tbody></table></div>
+<h3>Espèces</h3><div class="row"><label>Tirage<select id="fVariant"></select></label></div><div class="table-scroll"><table id="speciesTable"><thead></thead><tbody></tbody></table></div></section>
+<section class="panel"><details><summary>Paramètres actuels (tranches de tirage, raretés, paliers, shiny, bonus de niveau de zone)</summary><div id="constants"></div></details></section>
+</main>
+<p id="gate" role="status">Vérification de l’accès au lab…</p><footer>Données générées par <code>node tools/build-zone-sheet.mjs</code> ; <code>node tools/test-zone-spawn-table.mjs</code> vérifie qu’elles suivent le moteur.</footer><script type="module" src="./zone-data.js"></script></body></html>
