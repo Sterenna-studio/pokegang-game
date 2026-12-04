@@ -63,6 +63,7 @@ async function prepareModules() {
     ['../data/tab-unlocks-data.js', '../data/tab-unlocks-data.mjs'],
     ['../modules/systems/hoennUnlocks.js', '../modules/systems/hoennUnlocks.mjs'],
     ['../modules/systems/agentSlots.js', '../modules/systems/agentSlots.mjs'],
+    ['../data/motion-data.js', '../data/motion-data.mjs'],
   ]);
   await writeModuleCopy('modules/systems/agentSlots.js', path.join(tmpRoot, 'modules', 'systems', 'agentSlots.mjs'), [
     ['../../data/game-config-data.js', '../../data/game-config-data.mjs'],
@@ -70,6 +71,7 @@ async function prepareModules() {
   await writeModuleCopy('modules/systems/hoennUnlocks.js', path.join(tmpRoot, 'modules', 'systems', 'hoennUnlocks.mjs'));
   await writeModuleCopy('data/game-config-data.js', path.join(tmpRoot, 'data', 'game-config-data.mjs'));
   await writeModuleCopy('data/tab-unlocks-data.js', path.join(tmpRoot, 'data', 'tab-unlocks-data.mjs'));
+  await writeModuleCopy('data/motion-data.js', path.join(tmpRoot, 'data', 'motion-data.mjs'));
   await writeFile(
     path.join(tmpRoot, 'modules', 'ui', 'modals.mjs'),
     "export function openImportPreviewModal() {}\n",

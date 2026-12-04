@@ -32,6 +32,8 @@ import {
   buildVivariumBackgroundData,
 } from '../modules/systems/vivariumSnapshot.js';
 import { attachPmdSprite, directionFromVector, stopPmdSprites } from './pmdSprites.js';
+import { getSpriteMotion } from '../modules/ui/spriteMotion.js';
+import { createSpriteActor } from '../modules/ui/spriteActor.js';
 import { pokemonDisplayHeight } from './pokemonSize.js';
 import { attachHgssPokemon } from './hgssPokemon.js';
 import { attachCharacterSprite } from './characterSprites.js';
@@ -116,6 +118,21 @@ function _later(fn, delay) {
   return id;
 }
 function _cancel(id) { globalThis.clearTimeout(id); _timers.delete(id); }
+
+// Un sprite de décor = un acteur : une seule activité (marche, pause, rebond) à la fois,
+// pose visuelle via spriteMotion. Voir modules/ui/spriteActor.js.
+function _actorOf(entry) {
+  return entry.actor ||= createSpriteActor({
+    el: entry.el,
+    motion: getSpriteMotion(),
+    later: _later,
+    cancelLater: _cancel,
+    readPosition: el => _currentPos(el),
+    writePosition: (el, x, y) => _setPosition(el, x, y),
+    onAnimation: (animation, dx, dy) => _animate(entry, animation, dx, dy),
+  });
+}
+function _pose(el, pose) { getSpriteMotion().play(el, pose, { force: true }); }
 
 export function stopEnvironmentZone() {
   _tourRequest++;
@@ -318,13 +335,14 @@ function _setPosition(el, x, y) {
 function _initLayout(viewport, bounds) {
   _layout = createVivariumLayout(viewport, { onBlocked(entry, position) {
     if (entry.interacting || !_residents.includes(entry)) return;
-    _cancel(entry.timer);
+    const actor = _actorOf(entry);
+    actor.cancel();
     entry.el.style.transition = 'none';
     entry.x = position.x; entry.y = position.y;
     _setPosition(entry.el, entry.x, entry.y);
     _animate(entry, 'Idle');
-    entry.el.classList.add('idle');
-    entry.timer = _later(() => _wanderStep(entry, bounds), 600 + Math.random() * 700);
+    _pose(entry.el, 'idle');
+    actor.pause(600 + Math.random() * 700, () => _wanderStep(entry, bounds));
   } });
   if (devFeaturesEnabled()) {
     const layout = _layout, zone = _zoneEl;
@@ -424,11 +442,11 @@ function _resizePokemon() {
   for (const entry of [..._residents, ..._pokemonCameos]) _applySpriteMode(entry);
   // Reuse the bounded placement routine after a user-controlled size change.
   for (const entry of _residents) {
-    _cancel(entry.timer); _freeze(entry);
+    _freeze(entry);
     const position = _pickTarget(entry, _bounds, false);
     entry.x = position.x; entry.y = position.y;
     _setPosition(entry.el, entry.x, entry.y); _layout?.refresh(entry);
-    if (!entry.interacting) entry.timer = _later(() => _wanderStep(entry, _bounds), 400);
+    if (!entry.interacting) _actorOf(entry).pause(400, () => _wanderStep(entry, _bounds));
   }
 }
 
@@ -441,12 +459,10 @@ function _snapshotDisplay(blob) {
   return changed;
 }
 
+// Fige le sprite là où il est affiché (annule marche et minuteur de l'acteur).
 function _freeze(entry) {
-  const pos = _currentPos(entry.el);
-  entry.el.style.transition = 'none';
+  const pos = _actorOf(entry).rest();
   entry.x = pos.x; entry.y = pos.y;
-  _setPosition(entry.el, pos.x, pos.y);
-  _animate(entry, 'Idle');
 }
 
 function _watchBounds(viewportEl, bounds) {
@@ -469,10 +485,7 @@ function _watchBounds(viewportEl, bounds) {
       entry.y = after.minY + ry * (after.maxY - after.minY);
       _setPosition(entry.el, entry.x, entry.y);
       _layout?.refresh(entry);
-      if (!entry.interacting) {
-        _cancel(entry.timer);
-        entry.timer = _later(() => _wanderStep(entry, bounds), 250);
-      }
+      if (!entry.interacting) _actorOf(entry).pause(250, () => _wanderStep(entry, bounds));
     }
     // Repack only where a narrower viewport actually made feet overlap.
     for (const entry of _residents) {
@@ -522,20 +535,18 @@ function _wanderStep(entry, bounds) {
   const speed = (WANDER_SPEED_MIN + Math.random() * (WANDER_SPEED_MAX - WANDER_SPEED_MIN)) * speedMult;
   const duration = Math.max(0.5, dist / speed);
 
-  entry.el.classList.remove('idle');
-  _animate(entry, 'Walk', targetX - entry.x, targetY - entry.y);
-  entry.el.style.transition = `transform ${duration}s ease-in-out`;
+  const actor = _actorOf(entry);
+  actor.walkTo(targetX, targetY, {
+    duration,
+    from: { x: entry.x, y: entry.y },
+    onArrive: () => {
+      if (!entry.el.isConnected) return;
+      const pause = (WANDER_MIN_PAUSE_MS + Math.random() * (WANDER_MAX_PAUSE_MS - WANDER_MIN_PAUSE_MS)) * pauseMult;
+      actor.pause(pause, () => _wanderStep(entry, bounds));
+    },
+  });
   entry.x = targetX;
   entry.y = targetY;
-  _setPosition(entry.el, targetX, targetY);
-
-  entry.timer = _later(() => {
-    if (!entry.el.isConnected) return;
-    entry.el.classList.add('idle');
-    _animate(entry, 'Idle');
-    const pause = (WANDER_MIN_PAUSE_MS + Math.random() * (WANDER_MAX_PAUSE_MS - WANDER_MIN_PAUSE_MS)) * pauseMult;
-    entry.timer = _later(() => _wanderStep(entry, bounds), pause);
-  }, duration * 1000);
 }
 
 // Construit via le DOM (src affecté en propriété) plutôt qu'en gabarit innerHTML : ces URLs
@@ -560,7 +571,7 @@ function _spriteInner(imgUrl, extraIconUrl = null) {
 
 function _spawnResident(viewportEl, imgUrl, label, bounds, meta = {}) {
   const el = document.createElement('div');
-  el.className = 'gang-env-sprite idle gang-env-clickable';
+  el.className = 'gang-env-sprite gang-env-clickable';
   el.title = label || '';
   el.appendChild(_spriteInner(imgUrl));
   const x = Math.random() * Math.max(0, bounds.width - 48);
@@ -571,8 +582,9 @@ function _spawnResident(viewportEl, imgUrl, label, bounds, meta = {}) {
   const entry = {
     data: meta,
     el, x, y, w: 48, h: 48, label, level: meta.level, natureLabel: meta.natureLabel,
-    interacting: false, lastPartner: null, lastInteractionAt: 0, lastClickAt: 0, timer: null,
+    interacting: false, lastPartner: null, lastInteractionAt: 0, lastClickAt: 0,
   };
+  _pose(el, 'idle');
   _applySpriteMode(entry);
   const position = _pickTarget(entry, bounds, false);
   entry.x = position.x; entry.y = position.y;
@@ -580,7 +592,7 @@ function _spawnResident(viewportEl, imgUrl, label, bounds, meta = {}) {
   el.addEventListener('click', () => _onResidentClick(viewportEl, entry, bounds));
   _residents.push(entry);
   _layout?.register(entry, { yieldable: true });
-  entry.timer = _later(() => _wanderStep(entry, bounds), 200 + Math.random() * 2000);
+  _actorOf(entry).pause(200 + Math.random() * 2000, () => _wanderStep(entry, bounds));
   return entry;
 }
 
@@ -602,19 +614,18 @@ function _onResidentClick(viewportEl, entry, bounds) {
   if (now - (entry.lastClickAt || 0) < CLICK_REACTION_COOLDOWN_MS) return;
   entry.lastClickAt = now;
 
-  _cancel(entry.timer);
   _freeze(entry);
   entry.interacting = true;
-  entry.el.classList.add('idle', 'gang-env-clicked');
+  const actor = _actorOf(entry);
+  actor.react();
 
   _showClickBadge(entry);
 
-  entry.timer = _later(() => {
-    entry.el.classList.remove('gang-env-clicked');
+  actor.pause(CLICK_PAUSE_MS, () => {
     entry.interacting = false;
     if (!entry.el.isConnected) return;
-    entry.timer = _later(() => _wanderStep(entry, bounds), 200 + Math.random() * 500);
-  }, CLICK_PAUSE_MS);
+    actor.pause(200 + Math.random() * 500, () => _wanderStep(entry, bounds));
+  });
 }
 
 function _pickInteractionKind() {
@@ -639,9 +650,8 @@ function _endInteraction(entry, bounds) {
   if (!_residents.includes(entry)) return;
   entry.interacting = false;
   entry.lastInteractionAt = Date.now();
-  entry.el.classList.remove('gang-env-clicked');
   const pause = 300 + Math.random() * 800;
-  entry.timer = _later(() => _wanderStep(entry, bounds), pause);
+  _actorOf(entry).pause(pause, () => _wanderStep(entry, bounds));
 }
 
 function _triggerInteraction(viewportEl, entryA, entryB, bounds) {
@@ -651,11 +661,9 @@ function _triggerInteraction(viewportEl, entryA, entryB, bounds) {
 
   const kind = _pickInteractionKind();
   [entryA, entryB].forEach(e => {
-    _cancel(e.timer);
     _freeze(e);
     e.interacting = true;
-    e.el.classList.add('idle');
-    if (kind.bounce) e.el.classList.add('gang-env-clicked');
+    if (kind.bounce) _actorOf(e).react();
   });
   entryA.lastPartner = entryB;
   entryB.lastPartner = entryA;
@@ -752,7 +760,8 @@ function _spawnCameo(viewportEl, imgUrl, label, bounds, extraIconUrl, dialogueLi
   const legs = CAMEO_LEGS_MIN + Math.floor(Math.random() * (CAMEO_LEGS_MAX - CAMEO_LEGS_MIN + 1));
   const bubbleLeg = bubble ? (home ? legs - 1 : 1 + Math.floor(Math.random() * (legs - 1))) : -1;
   let leg = 0;
-  let legTimer = null, arrival = null, moving = false, speedFactor = 1;
+  const actor = _actorOf(cameo);
+  let arrival = null, moving = false, speedFactor = 1;
   let legSpeed = CAMEO_SPEED_PX_PER_S;
   let removeSpeech = null, speechTimer = null, continueAfterSpeech = null;
   let lastClickAt = null, wingsDropped = 0;
@@ -774,11 +783,10 @@ function _spawnCameo(viewportEl, imgUrl, label, bounds, extraIconUrl, dialogueLi
     const dist = Math.max(1, _dist(cur.x, cur.y, cameo.x, cameo.y));
     const duration = Math.max(isHooh ? .12 : .8, dist / (legSpeed * speedFactor));
     moving = true;
-    el.classList.remove('idle');
-    _animate(cameo, 'Walk', cameo.x - cur.x, cameo.y - cur.y);
-    el.style.transition = `transform ${duration}s ${isHooh ? 'linear' : 'ease-in-out'}`;
-    _setPosition(el, cameo.x, cameo.y);
-    legTimer = _later(() => { moving = false; arrival(); }, duration * 1000);
+    actor.walkTo(cameo.x, cameo.y, {
+      duration, from: cur, easing: isHooh ? 'linear' : 'ease-in-out',
+      onArrive: () => { moving = false; arrival(); },
+    });
   }
 
   function react() {
@@ -807,34 +815,26 @@ function _spawnCameo(viewportEl, imgUrl, label, bounds, extraIconUrl, dialogueLi
       speedFactor = nextHoohSpeedFactor(speedFactor, wingsDropped);
       el.dataset.speedFactor = String(speedFactor);
       if (moving) {
-        _cancel(legTimer);
-        const position = _currentPos(el);
-        el.style.transition = 'none';
-        _setPosition(el, position.x, position.y);
-        el.getBoundingClientRect(); // Commit the current position before retiming.
-        moveToTarget();
+        // Même cible, nouvelle vitesse : l'acteur gèle la position affichée puis repart.
+        actor.retime((from, to) => Math.max(.12, Math.max(1, _dist(from.x, from.y, to.x, to.y)) / (legSpeed * speedFactor)));
       } else if (leg < legs) {
-        _cancel(legTimer);
+        actor.cancel();
         nextLeg();
       }
     } else if (leg < legs) {
       // Hold a talking character long enough to read, then resume the same
       // movement leg (or the next leg if it was already resting).
-      _cancel(legTimer);
       if (moving) {
         continueAfterSpeech = moveToTarget;
-        const position = _currentPos(el);
-        el.style.transition = 'none';
-        _setPosition(el, position.x, position.y);
-        _animate(cameo, 'Idle');
+        actor.rest();
         moving = false;
       } else continueAfterSpeech ||= nextLeg;
-      el.classList.add('idle');
-      legTimer = _later(() => {
+      _pose(el, 'idle');
+      actor.pause(readingTime, () => {
         const resume = continueAfterSpeech;
         continueAfterSpeech = null;
         resume?.();
-      }, readingTime);
+      });
     }
   }
   el.addEventListener('click', react);
@@ -860,27 +860,22 @@ function _spawnCameo(viewportEl, imgUrl, label, bounds, extraIconUrl, dialogueLi
 
     arrival = () => {
       if (!el.isConnected) return;
-      _animate(cameo, 'Idle');
       let readingTime = 0;
-      if (leg === bubbleLeg) {
-        el.classList.add('idle');
-        readingTime = speak(bubble);
-      }
+      if (leg === bubbleLeg) readingTime = speak(bubble);
       if (leg >= legs) {
         _later(() => { _layout?.unregister(cameo); cameo.animator?.destroy(); _pokemonCameos.delete(cameo); el.remove(); }, 300);
         return;
       }
       const shouldPause = leg === bubbleLeg || Math.random() < CAMEO_PAUSE_CHANCE;
-      if (shouldPause) el.classList.add('idle');
       const pause = shouldPause
         ? CAMEO_PAUSE_MIN_MS + Math.random() * (CAMEO_PAUSE_MAX_MS - CAMEO_PAUSE_MIN_MS)
         : 80 + Math.random() * 200;
-      legTimer = _later(nextLeg, Math.max(isHooh ? 0 : readingTime, pause / speedFactor));
+      actor.pause(Math.max(isHooh ? 0 : readingTime, pause / speedFactor), nextLeg);
     };
     moveToTarget();
   }
 
-  legTimer = _later(nextLeg, 0);
+  actor.pause(0, nextLeg);
 }
 
 function _fireCameoFromPool(viewportEl, bounds, pool) {
@@ -1123,23 +1118,23 @@ export function updateEnvironmentSnapshot(blob) {
     const homeChanged = entry && (sceneChanged || entry.data.location !== data.location);
     existing.delete(key(data, i));
     if (entry && (entry.data.dex !== data.dex || entry.data.shiny !== data.shiny || entry.data.spriteUrl !== data.spriteUrl)) {
-      _cancel(entry.timer); _layout?.unregister(entry); entry.animator?.destroy(); entry.el.remove(); entry = null;
+      entry.actor?.cancel(); _layout?.unregister(entry); entry.animator?.destroy(); entry.el.remove(); entry = null;
     }
     if (!entry) entry = _spawnResident(viewportEl, data.spriteUrl, data.label, _bounds, data);
     entry.data = data;
     if (homeChanged) {
-      _cancel(entry.timer); _freeze(entry);
+      _freeze(entry);
       const position = _pickTarget(entry, _bounds, false);
       entry.x = position.x; entry.y = position.y;
       _setPosition(entry.el, entry.x, entry.y); _layout?.refresh(entry);
-      if (!entry.interacting) entry.timer = _later(() => _wanderStep(entry, _bounds), 400);
+      if (!entry.interacting) _actorOf(entry).pause(400, () => _wanderStep(entry, _bounds));
     }
     entry.label = data.label; entry.level = data.level; entry.natureLabel = data.natureLabel;
     entry.el.title = data.label || '';
     next.push(entry);
   }
   for (const entry of existing.values()) {
-    _cancel(entry.timer); _layout?.unregister(entry); entry.animator?.destroy(); entry.el.remove();
+    entry.actor?.cancel(); _layout?.unregister(entry); entry.animator?.destroy(); entry.el.remove();
   }
   _residents = next;
   if (displayChanged) _resizePokemon();

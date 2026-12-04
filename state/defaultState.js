@@ -157,6 +157,7 @@ export const DEFAULT_STATE = {
     zoneScale: 100,
     lightTheme: false,
     lowSpec: false,
+    motionProfile: 'auto', // animations : 'auto' | 'full' | 'reduced' | 'minimal' (data/motion-data.js)
     sfxIndividual: {},
     autoCombat: true,
     combatSpeed: 1, // vitesse du replay interactif : 1, 5 ou 100

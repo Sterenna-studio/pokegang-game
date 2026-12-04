@@ -14,6 +14,10 @@ export const MOTION_POSES = Object.freeze({
   appear: Object.freeze({ kind: 'oneshot', ms: 250, next: 'idle' }),
   hit:    Object.freeze({ kind: 'oneshot', ms: 320, next: 'idle' }),
   faint:  Object.freeze({ kind: 'hold', ms: 300 }),
+  // Décor (Vivarium) : marche = déplacement par transition CSS, sans animation propre ;
+  // react = rebond court au clic ou lors d'une rencontre.
+  walk:   Object.freeze({ kind: 'rest' }),
+  react:  Object.freeze({ kind: 'oneshot', ms: 500, next: 'idle' }),
 });
 
 // timeScale multiplie les durées ; 0 = instantané (la pose finale s'applique sans animer).
