@@ -244,6 +244,8 @@ resolveBackgroundSpawnForZone(zoneId)
 - **All Showdown URLs**: `https://play.pokemonshowdown.com/sprites/{set}/{name}.png`
 - ⚠️ Showdown and `lab.sterenna.fr` do not send CORS headers — never add `crossorigin="anonymous"` to these `<img>` tags (breaks display; canvas export not possible with these domains)
 
+**Planche de données des zones** : `node tools/build-zone-sheet.mjs` régénère, depuis le vrai code, `docs/balance-sheet/` (Markdown + CSV) et `tools/zone-spawn-sheet.json` (lu par la page du lab `tools/zone-data.html`). À relancer après tout changement de spawn, de pool, de dresseur ou de palier ; `test-zone-spawn-table.mjs` échoue si les fichiers sont périmés ou si les probabilités divergent du moteur.
+
 ### Balancing constants
 
 Isolated in `data/` — edit there, not in `app.js`:
@@ -292,7 +294,7 @@ When touching a system that has both an `app.js` implementation and a `modules/`
 
 ### Available focused tests
 
-`tools/` contient **54 fichiers de test** (`test-*.mjs`), tous exécutables
+`tools/` contient **55 fichiers de test** (`test-*.mjs`), tous exécutables
 directement avec `node`. Ils sont volontairement sans dépendance : pas de runner,
 pas de `package.json`. Lancer la totalité :
 
@@ -365,6 +367,7 @@ node tools/test-vivarium-qg.mjs
 node tools/test-vivarium-sizes.mjs
 node tools/test-vivarium-visitors.mjs
 node tools/test-zone-difficulty.mjs
+node tools/test-zone-spawn-table.mjs
 node tools/check-events.js
 node tools/check-dead-calls.mjs
 ```
