@@ -6,28 +6,7 @@ import {
   MOTION_POSES, MOTION_PROFILES, MOTION_SETTING_VALUES, resolveMotionProfile,
 } from '../data/motion-data.js';
 import { createSpriteMotion } from '../modules/ui/spriteMotion.js';
-
-// Fausse horloge : aucun vrai minuteur, le temps n'avance que sur demande.
-function makeClock() {
-  let now = 0, nextId = 1;
-  const timers = new Map();
-  return {
-    setTimeoutRef: (fn, ms) => { const id = nextId++; timers.set(id, { at: now + ms, fn }); return id; },
-    clearTimeoutRef: id => { timers.delete(id); },
-    advance(ms) {
-      const target = now + ms;
-      for (;;) {
-        const due = [...timers].filter(([, t]) => t.at <= target).sort((a, b) => a[1].at - b[1].at)[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        now = due[1].at;
-        due[1].fn();
-      }
-      now = target;
-    },
-    pending: () => timers.size,
-  };
-}
+import { makeClock } from './fake-clock.mjs';
 
 // Faux élément : trace chaque écriture de data-pose pour vérifier les relances.
 function makeEl() {

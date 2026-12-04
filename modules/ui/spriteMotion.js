@@ -127,7 +127,10 @@ function currentProfile() {
 
 let shared = null;
 export function getSpriteMotion() {
-  if (!shared) shared = createSpriteMotion({ getProfile: currentProfile });
+  if (!shared) {
+    shared = createSpriteMotion({ getProfile: currentProfile });
+    syncMotionProfile(); // le CSS (data-motion) doit connaître le profil avant la première pose
+  }
   return shared;
 }
 

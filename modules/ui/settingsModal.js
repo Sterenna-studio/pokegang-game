@@ -1,3 +1,5 @@
+import { syncMotionProfile } from './spriteMotion.js';
+
 let settingsContext = {};
 
 export function configureSettingsModal(ctx = {}) {
@@ -176,6 +178,7 @@ function _revertSettings() {
   const S = state.settings;
   document.body.classList.toggle('theme-light', S.lightTheme === true);
   document.body.classList.toggle('low-spec',    S.lowSpec    === true);
+  syncMotionProfile();
   document.documentElement.style.setProperty('--ui-scale',   ((S.uiScale   ?? 100) / 100).toFixed(2));
   document.documentElement.style.setProperty('--zone-scale', ((S.zoneScale ?? 100) / 100).toFixed(2));
   if (S.musicEnabled) {
@@ -537,6 +540,7 @@ export function initSettings() {
 
     document.body.classList.toggle('theme-light', state.settings.lightTheme === true);
     document.body.classList.toggle('low-spec',    state.settings.lowSpec    === true);
+    syncMotionProfile();
     document.documentElement.style.setProperty('--ui-scale',   (state.settings.uiScale   / 100).toFixed(2));
     document.documentElement.style.setProperty('--zone-scale', (state.settings.zoneScale / 100).toFixed(2));
     if (state.settings.musicEnabled) { MusicPlayer.setVolume(state.settings.musicVol / 100); MusicPlayer.updateFromContext(); }
