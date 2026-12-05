@@ -57,6 +57,7 @@ import {
   suspendCombatSpawnExpiry,
   warnIfActiveEnemySpriteMissing,
 } from './combatSequence.js';
+import { getSpriteMotion } from './spriteMotion.js';
 import {
   createCombatReplayPresenter,
   createCombatReplayRunner,
@@ -2897,14 +2898,6 @@ function setCombatHpBar(ov, hp, maxHp) {
   ov.txt.textContent = `${safeHp}/${safeMax}`;
 }
 
-function playCombatHitEffect(el, schedule = (fn, ms) => setTimeout(fn, ms)) {
-  if (!el) return;
-  el.classList.remove('combat-hit');
-  void el.offsetWidth;
-  el.classList.add('combat-hit');
-  schedule(() => el.classList.remove('combat-hit'), 340);
-}
-
 function formatCombatAttackTurn(turn) {
   const effectiveness = turn.effectiveness > 1 ? _t('zone_effective_super')
     : (turn.effectiveness > 0 && turn.effectiveness < 1) ? _t('zone_effective_low')
@@ -2946,7 +2939,6 @@ function createZoneCombatReplayPresenter({
     logLine,
     formatAttack: formatCombatAttackTurn,
     formatFaint: turn => _t('zone_knocked_out', { pokemon: globalThis.speciesName(turn.species_en) }),
-    playHitEffect: playCombatHitEffect,
     scheduleVisual,
     onSwitch,
   });
@@ -2990,8 +2982,9 @@ function cancelAutoCombatVisual(zoneId) {
   const lock = _autoCombatVisualLocks.get(zoneId);
   if (!lock) return;
   for (const t of lock.timers) clearTimeout(t);
-  lock.spawnEl?.classList.remove('zone-spawn-battle', 'combat-hit');
+  lock.spawnEl?.classList.remove('zone-spawn-battle');
   if (lock.spawnEl) {
+    getSpriteMotion().settle(lock.spawnEl);
     lock.spawnEl.style.animation = '';
     lock.spawnEl.style.opacity = '';
   }
@@ -3600,7 +3593,8 @@ function closeCombatPopup(expectedSequenceId = null, { resumeSpawn = false } = {
     win?.querySelectorAll('.combat-hp-overlay').forEach(el => el.remove());
     win?.querySelectorAll('.combat-sent-pk').forEach(el => el.remove());
     if (spawnEl) {
-      spawnEl.classList.remove('zone-spawn-battle', 'combat-hit');
+      spawnEl.classList.remove('zone-spawn-battle');
+      getSpriteMotion().settle(spawnEl);
       spawnEl.style.animation = '';
       spawnEl.style.opacity = '';
       spawnEl.querySelectorAll('.combat-enemy-pk').forEach(el => el.remove());

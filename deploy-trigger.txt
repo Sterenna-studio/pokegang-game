@@ -4,6 +4,6 @@ Auto-updated on every commit by .githooks/pre-commit.
 Garantit qu'un marqueur horodaté est présent dans chaque commit
 et que le workflow GitHub Actions se déclenche.
 
-Last update : 2026-12-02 17:15:43 +0100
-Branch      : main
-Previous sha: 5e8bde4
+Last update : 2026-12-05 02:20:48 +0100
+Branch      : feat/sprite-motion
+Previous sha: 902944d

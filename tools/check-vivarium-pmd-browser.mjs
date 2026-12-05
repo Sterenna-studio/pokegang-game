@@ -98,7 +98,7 @@ try {
   assert.equal(await page.locator('.gang-env-sprite').count(), 5);
   assert.equal(await page.locator('.gang-env-sprite-inner > img:not([hidden])').count(), 1);
   // The rendered frame changes at rest and while moving, with no square stretch.
-  await page.waitForFunction(() => [...document.querySelectorAll('.gang-env-sprite:not(.idle) canvas')].length > 0);
+  await page.waitForFunction(() => [...document.querySelectorAll('.gang-env-sprite[data-pose="walk"] canvas')].length > 0);
   await page.waitForFunction(() => Object.keys(performance.getEntriesByType('resource').filter(r => r.name.includes('/Walk.png'))).length > 0);
   const preserved = await page.evaluate(() => {
     const nodes = [...document.querySelectorAll('.gang-env-sprite')];
@@ -106,7 +106,7 @@ try {
     return nodes.every((node, i) => node === document.querySelectorAll('.gang-env-sprite')[i]);
   });
   assert.ok(preserved, 'OBS polling preserves resident nodes');
-  await page.locator('.gang-env-sprite:not(.idle)').first().click({ force: true });
+  await page.locator('.gang-env-sprite[data-pose="walk"]').first().click({ force: true });
   assert.match(await page.locator('.gang-env-click-badge').first().textContent(), /Lv\.12.*Hardy/);
   // Force an encounter using actual CSS position, then let the existing scan run.
   await page.evaluate(() => {
@@ -115,7 +115,7 @@ try {
     }
   });
   await page.waitForFunction(() => document.querySelector('.gang-env-interact'), { timeout: 10000 });
-  await page.waitForFunction(() => document.querySelector('.gang-env-sprite:not(.idle)'), { timeout: 12000 });
+  await page.waitForFunction(() => document.querySelector('.gang-env-sprite[data-pose="walk"]'), { timeout: 12000 });
   await page.evaluate(() => {
     snapshot.backgroundData.value = 'linear-gradient(#444,#999)';
     env.updateEnvironmentSnapshot(snapshot);
@@ -167,7 +167,7 @@ try {
   await local.waitForFunction(() => document.querySelectorAll('.gang-env-clickable').length === 7);
   if (realAssets) await local.waitForFunction(() => document.querySelectorAll('canvas:not([hidden])').length === 7);
   assert.match(await local.locator('#gangSpriteModeHint').textContent(), realAssets ? /7\/7/ : /Pas de sprites/);
-  await local.waitForSelector('.gang-env-sprite:not(.idle)');
+  await local.waitForSelector('.gang-env-sprite[data-pose="walk"]');
   await local.evaluate(() => {
     window.modeNodes = [...document.querySelectorAll('.gang-env-clickable')];
     window.originalSpriteSetting = state.settings.spriteMode;

@@ -128,6 +128,17 @@ check('mode de sprites du vivarium indépendant et compatible avec les anciennes
   assert.equal(roundTrip(state).cosmetics.vivariumSpriteMode, 'pmd');
 });
 
+check('réglage des animations : « auto » par défaut, valeur choisie conservée, valeur inconnue ramenée à « auto »', () => {
+  assert.equal(DEFAULT_STATE.settings.motionProfile, 'auto');
+  const state = structuredClone(DEFAULT_STATE);
+  delete state.settings.motionProfile; // sauvegarde antérieure au réglage
+  assert.equal(roundTrip(state).settings.motionProfile, 'auto');
+  state.settings.motionProfile = 'minimal';
+  assert.equal(roundTrip(state).settings.motionProfile, 'minimal');
+  state.settings.motionProfile = 'turbo';
+  assert.equal(roundTrip(state).settings.motionProfile, 'auto');
+});
+
 check('stock de Poké Balls hérité : remboursé 20₽/unité puis purgé, une seule fois', () => {
   const state = structuredClone(DEFAULT_STATE);
   state.gang.money = 1000;
