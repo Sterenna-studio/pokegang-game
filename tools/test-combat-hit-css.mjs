@@ -36,7 +36,7 @@ assert.doesNotMatch(css, /\.combat-(enemy|sent)-pk\.combat-hit/);
 
 // 3. Chaque pose animée du catalogue a exactement une règle d'animation, durée lue dans --pose-ms.
 //    Les poses du décor (walk, react) vivent dans gang/gang.css : voir tools/test-sprite-actor.mjs.
-const DECOR_POSES = new Set(['walk', 'react']);
+const DECOR_POSES = new Set(['walk', 'react', 'unlock']); // 'unlock' : bouton ⚔ de zone, voir test-zone-tier-unlock-effect.mjs
 for (const [name, def] of Object.entries(MOTION_POSES)) {
   if (DECOR_POSES.has(name)) continue;
   if (def.kind === 'rest') {

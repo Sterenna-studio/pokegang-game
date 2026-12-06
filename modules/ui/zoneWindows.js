@@ -69,7 +69,7 @@ import { AUTO_COMBAT_VISUAL_MS } from '../../data/gameplay-config-data.js';
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import { esc as _esc } from '../core/escape.js';
 import { getDifficultyTier, getDifficultyBadgeHtml } from '../systems/difficultyTier.js';
-import { openZoneDifficultyMenu, refreshZoneDifficultyButton } from './zoneDifficultyMenu.js';
+import { openZoneDifficultyMenu, refreshZoneDifficultyButton, playZoneTierUnlockEffect } from './zoneDifficultyMenu.js';
 import { isOnboardingZoneFrozen, isOnboardingFirstCapturePending } from '../systems/onboardingFlow.js';
 import { ensureOnboardingAmbush, ensureOnboardingStarterChoice } from './onboarding.js';
 
@@ -3890,6 +3890,7 @@ Object.assign(globalThis, {
   _zwin_collectAllZones:          collectAllZones,
   _zwin_renderZonesTab:           renderZonesTab,
   _zwin_openZoneWindow:           openZoneWindow,
+  playZoneTierUnlockEffect,
   _zwin_closeZoneWindow:          closeZoneWindow,
   _zwin_renderZoneWindows:        renderZoneWindows,
   _zwin_buildZoneWindowEl:        buildZoneWindowEl,

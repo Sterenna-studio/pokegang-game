@@ -2,7 +2,7 @@
 
 **itch.io devlog type:** Minor Update
 
-A small update on top of v0.7.0: the Zones tab fits the itch.io window better, combat animations got a proper fix, and you can now choose how much things move.
+A small update on top of v0.7.0: the Zones tab fits the itch.io window better, combat animations got a proper fix, harder tiers are easier to spot, and you can now choose how much things move.
 
 ## 🪟 A Zones tab that fits the itch.io window
 
@@ -19,6 +19,10 @@ Sprite animation in combat was driven by several effects that could step on each
 - **Auto** (default) follows Low-spec mode and your system's "reduce motion" setting.
 - **Reduced** swaps the bounces and shakes for simple fades.
 - **None** shows every state without movement. The Vivarium stops bobbing too, and residents keep walking.
+
+## ⚔️ Harder tiers are easier to spot
+
+When a zone reaches **10 wins**, the little **⚔ button in its header** (where you pick the zone's difficulty tier) now **pops in gold** so you know where to click. It keeps glowing until you have opened the difficulty menu once. Nothing becomes harder on its own: the zone stays on the tier you chose. The effect follows the Animations setting above.
 
 ## 🏠 Vivarium, same look, tidier inside
 
@@ -38,7 +42,7 @@ Thanks for the feedback. If an animation looks off, tell me which one and at wha
 
 **Type de devlog itch.io :** Minor Update
 
-Une petite mise à jour par-dessus la v0.7.0 : l'onglet Zones tient mieux dans la fenêtre itch.io, les animations de combat sont vraiment corrigées, et vous pouvez désormais choisir à quel point ça bouge.
+Une petite mise à jour par-dessus la v0.7.0 : l'onglet Zones tient mieux dans la fenêtre itch.io, les animations de combat sont vraiment corrigées, les paliers plus durs se repèrent mieux, et vous pouvez désormais choisir à quel point ça bouge.
 
 ## 🪟 Un onglet Zones adapté à la fenêtre itch.io
 
@@ -55,6 +59,10 @@ L'animation des sprites en combat reposait sur plusieurs effets qui pouvaient se
 - **Auto** (par défaut) suit le mode léger et le réglage « réduire les animations » de votre système.
 - **Réduites** remplace les rebonds et secousses par de simples fondus.
 - **Aucune** affiche chaque état sans mouvement. Le Vivarium cesse aussi de « respirer », et les résidents continuent de marcher.
+
+## ⚔️ Les paliers plus durs se repèrent mieux
+
+Quand une zone atteint **10 victoires**, le petit **bouton ⚔ de son en-tête** (celui qui permet de choisir le palier de difficulté) **« pope » en doré** pour vous montrer où cliquer. Il continue de briller tant que vous n'avez pas ouvert une fois le menu de difficulté. Rien ne devient plus dur tout seul : la zone reste au palier que vous avez choisi. L'effet suit le réglage Animations ci-dessus.
 
 ## 🏠 Vivarium : même rendu, plus propre à l'intérieur
 

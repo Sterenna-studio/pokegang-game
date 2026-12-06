@@ -236,7 +236,7 @@ resolveBackgroundSpawnForZone(zoneId)
 - **Raid** : plusieurs dresseurs ennemis (`raidTrainers[]`). Le boss + les agents assignés participent côté joueur via `gangTrainers[]`.
 - **Agents en zone ouverte** : `agentAutoCombat()` déclenche le combat automatique sur les spawns dresseurs visibles.
 - **Animation des sprites** : jamais par ajout/retrait de classes CSS (c'était la cause de #77/#93 : deux classes écrivaient la même propriété `animation`). Un sprite n'a qu'**une pose** à la fois (`data-pose` : `appear`/`idle`/`hit`/`faint`), posée par `modules/ui/spriteMotion.js` (`getSpriteMotion().play(el, 'hit')`, `.settle(el)`). Le CSS (`[data-pose="…"]` dans `css/game-ui.css`) associe exactement une animation à chaque pose et lit sa durée dans `--pose-ms`. Catalogue des poses et profils de mouvement (`full`/`reduced`/`minimal`, réglage `settings.motionProfile`, sinon `lowSpec` / `prefers-reduced-motion`) dans `data/motion-data.js` : un nouvel effet = une entrée de catalogue + un bloc CSS. La fin d'une pose est un minuteur injectable (testable avec `tools/fake-clock.mjs`), pas `animationend`. Le K.O. est une pose *tenue* : un effet de coup en retard ne relève pas le sprite.
-  **Vivarium** (`gang/environment.js`) : même principe — poses `walk`/`idle`/`react` (CSS dans `gang/gang.css`) et un **acteur** par sprite (`modules/ui/spriteActor.js`) qui possède son mouvement : une seule activité à la fois (`walkTo`/`pause`/`rest`/`react`/`retime`), lancer l'une annule l'autre. Plus de classes `.idle`/`.gang-env-clicked` ni de minuteurs à la main (`entry.timer`) ; un test source (`tools/test-sprite-actor.mjs`) l'interdit. Réglage joueur : Paramètres → Affichage → Animations (`settings.motionProfile`, `auto` par défaut), appliqué en direct via `syncMotionProfile()`.
+  **Vivarium** (`gang/environment.js`) : même principe — poses `walk`/`idle`/`react` (CSS dans `gang/gang.css`) et un **acteur** par sprite (`modules/ui/spriteActor.js`) qui possède son mouvement : une seule activité à la fois (`walkTo`/`pause`/`rest`/`react`/`retime`), lancer l'une annule l'autre. Plus de classes `.idle`/`.gang-env-clicked` ni de minuteurs à la main (`entry.timer`) ; un test source (`tools/test-sprite-actor.mjs`) l'interdit. Le même mécanisme anime l'interface : la pose `unlock` fait « popper » le bouton ⚔ de zone à la 10e victoire (`playZoneTierUnlockEffect`, appelée par `checkZoneTierUnlock`). Réglage joueur : Paramètres → Affichage → Animations (`settings.motionProfile`, `auto` par défaut), appliqué en direct via `syncMotionProfile()`.
 
 ### Sprites
 
@@ -294,7 +294,7 @@ When touching a system that has both an `app.js` implementation and a `modules/`
 
 ### Available focused tests
 
-`tools/` contient **56 fichiers de test** (`test-*.mjs`), tous exécutables
+`tools/` contient **57 fichiers de test** (`test-*.mjs`), tous exécutables
 directement avec `node`. Ils sont volontairement sans dépendance : pas de runner,
 pas de `package.json`. Lancer la totalité :
 
@@ -369,6 +369,7 @@ node tools/test-vivarium-qg.mjs
 node tools/test-vivarium-sizes.mjs
 node tools/test-vivarium-visitors.mjs
 node tools/test-zone-difficulty.mjs
+node tools/test-zone-tier-unlock-effect.mjs
 node tools/check-events.js
 node tools/check-dead-calls.mjs
 ```

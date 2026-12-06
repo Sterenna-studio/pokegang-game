@@ -12,6 +12,7 @@
 
 import { EventBus, EVENTS } from '../core/eventBus.js';
 import { esc as _esc } from '../core/escape.js';
+import { getSpriteMotion } from './spriteMotion.js';
 
 const MENU_ID = 'zone-tier-menu';
 const _k = (...a) => globalThis.t?.(...a) ?? a[0];
@@ -101,6 +102,21 @@ export function openZoneDifficultyMenu(zoneId, anchorEl) {
     document.addEventListener('keydown', _onKey, true);
   }, 0);
   refreshZoneDifficultyButton(zoneId);
+}
+
+/**
+ * Petit effet au moment où un palier plus difficile vient d'être débloqué (10 victoires) :
+ * le bouton ⚔ de la zone apparaît en « pop » dorée, puis reprend son halo « nouveau ».
+ * Sans fenêtre de zone ouverte il n'y a rien à animer (l'annonce écrite reste faite par
+ * zoneSystem.checkZoneTierUnlock, et le halo attend l'ouverture de la fenêtre).
+ * @returns {boolean} true si l'effet a été joué
+ */
+export function playZoneTierUnlockEffect(zoneId, root = document) {
+  const btn = root.querySelector?.(`[data-zone-tier="${zoneId}"]`);
+  if (!btn) return false;
+  refreshZoneDifficultyButton(zoneId, root); // le bouton doit être visible avant de s'animer
+  getSpriteMotion().play(btn, 'unlock', { force: true });
+  return true;
 }
 
 /** Met à jour le bouton ⚔ de l'en-tête (libellé, visibilité, pulsation « nouveau »). */

@@ -18,6 +18,8 @@ export const MOTION_POSES = Object.freeze({
   // react = rebond court au clic ou lors d'une rencontre.
   walk:   Object.freeze({ kind: 'rest' }),
   react:  Object.freeze({ kind: 'oneshot', ms: 500, next: 'idle' }),
+  // Interface : bouton ⚔ de palier de zone qui vient d'être débloqué (10 victoires).
+  unlock: Object.freeze({ kind: 'oneshot', ms: 1600, next: 'idle' }),
 });
 
 // timeScale multiplie les durées ; 0 = instantané (la pose finale s'applique sans animer).

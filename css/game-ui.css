@@ -2324,7 +2324,27 @@
       color: var(--gold);
       cursor: pointer;
     }
-    .zone-headbar .headbar-tier-btn.tier-new { animation: glow 1.5s ease-in-out infinite alternate; }
+    /* Une seule animation à la fois sur ce bouton (cf. modules/ui/spriteMotion.js) : la pose `unlock`
+       joue le déblocage, puis le halo « nouveau » reprend tant que l'explication n'a pas été lue.
+       Les deux sélecteurs s'excluent, sinon ils écriraient la même propriété `animation`. */
+    .zone-headbar .headbar-tier-btn.tier-new:not([data-pose="unlock"]) { animation: glow 1.5s ease-in-out infinite alternate; }
+    .zone-headbar .headbar-tier-btn[data-pose="unlock"] {
+      animation: tierUnlockPop var(--pose-ms, 1600ms) cubic-bezier(.2, .8, .3, 1);
+      position: relative;
+      z-index: 2;
+    }
+    html[data-motion="reduced"] .zone-headbar .headbar-tier-btn[data-pose="unlock"] { animation-name: tierUnlockFade; }
+    @keyframes tierUnlockPop {
+      0%   { transform: scale(.6);  box-shadow: 0 0 0 0 rgba(255,204,90,.9); }
+      25%  { transform: scale(1.9); box-shadow: 0 0 0 6px rgba(255,204,90,.55), 0 0 22px var(--gold); }
+      45%  { transform: scale(1.35); }
+      65%  { transform: scale(1.6); box-shadow: 0 0 0 10px rgba(255,204,90,0), 0 0 18px var(--gold); }
+      100% { transform: scale(1);   box-shadow: 0 0 0 0 rgba(255,204,90,0); }
+    }
+    @keyframes tierUnlockFade {
+      0%   { opacity: .2; box-shadow: 0 0 14px var(--gold); }
+      100% { opacity: 1;  box-shadow: 0 0 0 0 rgba(255,204,90,0); }
+    }
     /* headbar-toggle and headbar-content removed (collapsible section eliminated) */
 
     /* ── Zone slots bar (footer transparent over zone background) ── */
