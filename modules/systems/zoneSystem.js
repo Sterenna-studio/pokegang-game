@@ -1565,6 +1565,7 @@ Object.assign(globalThis, {
   // Zone activity (état exclusif par zone)
   zoneActivity,
   getZoneActivityMode,
+  getEligibleSpecialEvents, // lu par la planche de données (tools/build-zone-sheet.mjs)
   setZoneActivity,
   clearZoneActivity,
   cleanExpiredZoneActivities,
@@ -1611,6 +1612,8 @@ Object.assign(globalThis, {
   checkZoneTierUnlock,
   trainerLevelRange,
   eliteTeamSpec,
+  zoneDiffCap,
+  raidTeamSize,
   makeEliteTeam,
   MASTERY_WINS,
   TIER_ROMAN,

@@ -16,6 +16,14 @@ URL : https://lab.sterenna.fr/pokegang-preview/tools/.
   Les données des fichiers ne sont ni transmises ni importées dans le jeu.
 - Diagnostic sur demande : HEAD des ressources publiques critiques, avec
   vérification du code HTTP et du type MIME, sans chargement de catalogues.
+- Données des zones : taux de spawn par zone et par palier (coffre, événement,
+  élite, raid, dresseur, Pokémon), niveaux et récompenses des dresseurs, probabilités
+  par espèce (normal, Rarescope, zone niveau 10) et paramètres actuels. Lit
+  `zone-spawn-sheet.json`, généré depuis le vrai code par
+  `node tools/build-zone-sheet.mjs` (qui écrit aussi la planche statique
+  `docs/balance-sheet/` : Markdown + CSV). `node tools/test-zone-spawn-table.mjs`
+  confronte ces probabilités au vrai moteur de spawn et vérifie que les fichiers
+  versionnés sont à jour.
 - Accès au Screenshot Studio, à son album et à l’éditeur de zones existants.
 
 Le tableau de bord et les nouveaux laboratoires vérifient l’hôte avec

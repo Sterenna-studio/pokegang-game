@@ -28,6 +28,7 @@ assert.equal(before.zones[id].gymDefeated, true, 'Comparison does not mutate inp
 assert.equal(compareSaves({ stats: { value: 1 } , gang: {} }, { stats: { value: '1' }, gang: {} }).rows[0].after, '"1"');
 const entries = JSON.parse(fs.readFileSync(new URL('./lab-public-files.json', import.meta.url)));
 assert.ok(entries.includes('sprite-lab.html') && entries.includes('save-compare.html'));
+assert.ok(['zone-data.html', 'zone-data.js', 'zone-spawn-sheet.json'].every(name => entries.includes(name)), 'zone data page and its sheet are published together');
 assert.ok(!entries.some(name => /dev-seed|fixture|build-|check-|test-|config\.js/.test(name)));
 for (const entry of entries) assert.ok(fs.existsSync(new URL(entry, import.meta.url)), entry);
 console.log('PASS lab tools: lost gym/quest claims detected, sensitive values masked, bounded diffs, read-only data and explicit public whitelist');
