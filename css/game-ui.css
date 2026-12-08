@@ -1489,7 +1489,6 @@
       bottom: 0;
       left: calc(100% + 2px);
       pointer-events: none;
-      animation: combatPkAppear .25s ease-out;
     }
     .zone-boss .combat-sent-pk { left: auto; right: calc(100% + 2px); }
     .zone-spawn.zone-spawn-battle > img:not(.combat-enemy-pk),
@@ -1500,7 +1499,6 @@
     .combat-enemy-pk {
       display: block;
       pointer-events: none;
-      animation: combatPkAppear .25s ease-out;
     }
     /* Raid : les dresseurs existent avant le combat et restent à l'écran.
        Le conteneur contre-miroire `float` pour préserver l'ordre du roster ;
@@ -1546,26 +1544,29 @@
        garde les dresseurs à l'endroit. Le replay coupe `float`, donc le
        contre-miroir doit lui aussi disparaître pendant le combat. */
     .zone-spawn.zone-spawn-battle .raid-trainer-lineup { scale: 1 1; }
-    .combat-hit {
-      animation: combatHit .32s ease-out;
+    /* ── Poses de sprite (modules/ui/spriteMotion.js) ───────────────────────────
+       UNE pose à la fois par élément, posée par spriteMotion via data-pose : chaque
+       pose porte exactement une animation, donc plus aucune règle ne peut en relancer
+       une autre en se retirant (cause de #93 : .combat-hit relançait combatPkAppear).
+       La durée vient de --pose-ms (catalogue data/motion-data.js × profil actif).
+       Le K.O. ('faint') reste affiché jusqu'au prochain sprite : spriteMotion.settle()
+       le remet au repos quand renderCombatPokemonSprite réutilise le nœud. */
+    [data-pose="appear"] {
+      animation: combatPkAppear var(--pose-ms, 250ms) ease-out;
+    }
+    [data-pose="hit"] {
+      animation: combatHit var(--pose-ms, 320ms) ease-out;
       filter: brightness(1.8) drop-shadow(0 0 7px rgba(255,255,255,.9));
     }
-    /* Les sprites de combat portent déjà combatPkAppear : si .combat-hit
-       remplaçait la liste d'animations, son retrait relancerait l'apparition
-       (opacité 0) après chaque coup et le Pokémon clignoterait jusqu'à
-       paraître absent aux vitesses ×5/×100 (#93). Garder combatPkAppear au
-       même rang : déjà terminée, elle n'est pas rejouée. */
-    .combat-enemy-pk.combat-hit,
-    .combat-sent-pk.combat-hit {
-      animation: combatPkAppear .25s ease-out, combatHit .32s ease-out;
-    }
-    /* Posée sur le sprite d'un Pokémon K.O. (nextStep/nextTurn dans
-       zoneWindows.js) — reste affichée jusqu'au switch suivant, qui remplace
-       le sprite via renderCombatPokemonSprite (combatSequence.js). */
-    .fainted {
-      animation: combatFaint .3s ease-in forwards;
+    [data-pose="faint"] {
+      animation: combatFaint var(--pose-ms, 300ms) ease-in forwards;
       filter: grayscale(1) brightness(.6);
     }
+    /* Profil « réduit » (prefers-reduced-motion) : on garde le signal (flash, fondu)
+       mais sans déplacement ni mise à l'échelle. */
+    html[data-motion="reduced"] [data-pose="appear"] { animation-name: combatPkFade; }
+    html[data-motion="reduced"] [data-pose="hit"]    { animation-name: combatHitFlash; }
+    html[data-motion="reduced"] [data-pose="faint"]  { animation-name: combatFaintFade; }
     @keyframes combatFaint {
       from { opacity: 1; transform: translateY(0); }
       to   { opacity: .35; transform: translateY(8px); }
@@ -1574,6 +1575,18 @@
     @keyframes combatPkAppear {
       from { opacity: 0; transform: scaleX(0.5); }
       to   { opacity: 1; transform: scaleX(1); }
+    }
+    @keyframes combatPkFade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes combatHitFlash {
+      0%, 100% { filter: brightness(1); }
+      30%      { filter: brightness(2.2) saturate(1.5); }
+    }
+    @keyframes combatFaintFade {
+      from { opacity: 1; }
+      to   { opacity: .35; }
     }
     @keyframes combatHit {
       0%   { transform: translateX(0); filter: brightness(1); }
@@ -2311,7 +2324,27 @@
       color: var(--gold);
       cursor: pointer;
     }
-    .zone-headbar .headbar-tier-btn.tier-new { animation: glow 1.5s ease-in-out infinite alternate; }
+    /* Une seule animation à la fois sur ce bouton (cf. modules/ui/spriteMotion.js) : la pose `unlock`
+       joue le déblocage, puis le halo « nouveau » reprend tant que l'explication n'a pas été lue.
+       Les deux sélecteurs s'excluent, sinon ils écriraient la même propriété `animation`. */
+    .zone-headbar .headbar-tier-btn.tier-new:not([data-pose="unlock"]) { animation: glow 1.5s ease-in-out infinite alternate; }
+    .zone-headbar .headbar-tier-btn[data-pose="unlock"] {
+      animation: tierUnlockPop var(--pose-ms, 1600ms) cubic-bezier(.2, .8, .3, 1);
+      position: relative;
+      z-index: 2;
+    }
+    html[data-motion="reduced"] .zone-headbar .headbar-tier-btn[data-pose="unlock"] { animation-name: tierUnlockFade; }
+    @keyframes tierUnlockPop {
+      0%   { transform: scale(.6);  box-shadow: 0 0 0 0 rgba(255,204,90,.9); }
+      25%  { transform: scale(1.9); box-shadow: 0 0 0 6px rgba(255,204,90,.55), 0 0 22px var(--gold); }
+      45%  { transform: scale(1.35); }
+      65%  { transform: scale(1.6); box-shadow: 0 0 0 10px rgba(255,204,90,0), 0 0 18px var(--gold); }
+      100% { transform: scale(1);   box-shadow: 0 0 0 0 rgba(255,204,90,0); }
+    }
+    @keyframes tierUnlockFade {
+      0%   { opacity: .2; box-shadow: 0 0 14px var(--gold); }
+      100% { opacity: 1;  box-shadow: 0 0 0 0 rgba(255,204,90,0); }
+    }
     /* headbar-toggle and headbar-content removed (collapsible section eliminated) */
 
     /* ── Zone slots bar (footer transparent over zone background) ── */

@@ -4,6 +4,7 @@ import { SHOWCASE_SLOTS } from '../data/game-config-data.js';
 import { UNLOCKABLE_TABS } from '../data/tab-unlocks-data.js';
 import { reconcileHoennStoryUnlocks } from '../modules/systems/hoennUnlocks.js';
 import { teamSlotsForLevel } from '../modules/systems/agentSlots.js';
+import { MOTION_SETTING_VALUES } from '../data/motion-data.js';
 
 // Ancien incubateur du Marché (retiré) : prix de base et plafond, pour rembourser.
 const INCUBATOR_BASE_COST = 15000;
@@ -185,6 +186,7 @@ export function migrateSave(saved, deps) {
   if (merged.settings.zoneScale     === undefined) merged.settings.zoneScale     = 100;
   if (merged.settings.lightTheme    === undefined) merged.settings.lightTheme    = false;
   if (merged.settings.lowSpec       === undefined) merged.settings.lowSpec       = false;
+  if (!MOTION_SETTING_VALUES.includes(merged.settings.motionProfile)) merged.settings.motionProfile = 'auto';
   if (!merged.settings.sfxIndividual) merged.settings.sfxIndividual = {};
   if (merged.settings.autoEvoChoice === undefined) merged.settings.autoEvoChoice = false;
 

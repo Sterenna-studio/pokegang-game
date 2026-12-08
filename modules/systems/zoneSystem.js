@@ -292,6 +292,8 @@ function checkZoneTierUnlock(zoneId, context = {}) {
       `⚔ ${name} : palier ${TIER_ROMAN[mastery]} débloqué ! La zone reste au palier ${current} tant que tu ne changes rien (bouton ⚔ de la zone).`,
       `⚔ ${name}: tier ${TIER_ROMAN[mastery]} unlocked! The zone stays on tier ${current} until you change it (⚔ button on the zone).`,
     ), 'gold');
+    // Le texte passe vite : le bouton ⚔ de la zone « pope » aussi, pour qu'on sache où cliquer.
+    globalThis.playZoneTierUnlockEffect?.(zoneId);
   }
   return true;
 }

@@ -1,3 +1,5 @@
+import { syncMotionProfile } from './spriteMotion.js';
+
 let settingsContext = {};
 
 export function configureSettingsModal(ctx = {}) {
@@ -143,6 +145,7 @@ function _applySettingsLive() {
 
   const lightTheme  = readTog('lightTheme', false);
   const lowSpec     = readTog('lowSpec',    false);
+  const motionProfile = document.getElementById('settingMotionProfile')?.value ?? state.settings.motionProfile ?? 'auto';
   const musicOn     = readTog('music',      true);
   const sfxOn       = readTog('sfx',        true);
   const musicVol    = parseInt(document.getElementById('sVolMusic')?.value)   || 80;
@@ -154,6 +157,10 @@ function _applySettingsLive() {
   document.body.classList.toggle('low-spec',    lowSpec);
   document.documentElement.style.setProperty('--ui-scale',   (uiScale   / 100).toFixed(2));
   document.documentElement.style.setProperty('--zone-scale', (zoneScale / 100).toFixed(2));
+  // Les réglages d'animation s'appliquent tout de suite, avant même « Enregistrer ».
+  state.settings.lowSpec = lowSpec;
+  state.settings.motionProfile = motionProfile;
+  syncMotionProfile();
 
   if (musicOn) {
     MusicPlayer.setVolume(musicVol / 100);
@@ -163,7 +170,7 @@ function _applySettingsLive() {
   }
 
   Object.assign(state.settings, {
-    lightTheme, lowSpec, sfxEnabled: sfxOn, sfxVol,
+    lightTheme, lowSpec, motionProfile, sfxEnabled: sfxOn, sfxVol,
     musicEnabled: musicOn, musicVol, uiScale, zoneScale,
   });
 }
@@ -176,6 +183,7 @@ function _revertSettings() {
   const S = state.settings;
   document.body.classList.toggle('theme-light', S.lightTheme === true);
   document.body.classList.toggle('low-spec',    S.lowSpec    === true);
+  syncMotionProfile();
   document.documentElement.style.setProperty('--ui-scale',   ((S.uiScale   ?? 100) / 100).toFixed(2));
   document.documentElement.style.setProperty('--zone-scale', ((S.zoneScale ?? 100) / 100).toFixed(2));
   if (S.musicEnabled) {
@@ -228,6 +236,7 @@ function _bindSettingsLive() {
       _applySettingsLive();
     });
   };
+  document.getElementById('settingMotionProfile')?.addEventListener('change', () => _applySettingsLive());
   bindSlider('sVolMusic',  'sVolMusicVal',  '%');
   bindSlider('sVolSFX',    'sVolSFXVal',    '%');
   bindSlider('sUIScale',   'sUIScaleVal',   '%');
@@ -395,6 +404,13 @@ function renderSettingsPanel() {
         ${tog('lowSpec', S.lowSpec === true)}
       </div>
       <div class="settings-row">
+        <label>${_t('Animations','Animations')} <span style="font-size:.75em;opacity:.6">${_t('(combat, vivarium)','(combat, vivarium)')}</span></label>
+        <select id="settingMotionProfile" title="${_t('Auto suit le mode légère et le réglage de ton système.','Auto follows low-spec mode and your system setting.')}">
+          ${[['auto', _t('Auto', 'Auto')], ['full', _t('Complètes', 'Full')], ['reduced', _t('Réduites', 'Reduced')], ['minimal', _t('Aucune', 'None')]]
+            .map(([value, label]) => `<option value="${value}" ${(S.motionProfile ?? 'auto') === value ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="settings-row">
         <label>${_t('Taille interface','Interface size')} <span id="sUIScaleVal" style="color:var(--gold);margin-left:4px">${S.uiScale ?? 100}%</span></label>
         <input type="range" id="sUIScale" min="70" max="130" step="5" value="${S.uiScale ?? 100}" style="width:110px">
       </div>
@@ -524,6 +540,7 @@ export function initSettings() {
     state.settings.sfxEnabled     = readToggle('sfx',           true);
     state.settings.lightTheme     = readToggle('lightTheme',    false);
     state.settings.lowSpec        = readToggle('lowSpec',        false);
+    state.settings.motionProfile  = document.getElementById('settingMotionProfile')?.value ?? state.settings.motionProfile ?? 'auto';
 
     state.settings.musicVol  = parseInt(document.getElementById('sVolMusic')?.value)   || 80;
     state.settings.sfxVol    = parseInt(document.getElementById('sVolSFX')?.value)     || 80;
@@ -537,6 +554,7 @@ export function initSettings() {
 
     document.body.classList.toggle('theme-light', state.settings.lightTheme === true);
     document.body.classList.toggle('low-spec',    state.settings.lowSpec    === true);
+    syncMotionProfile();
     document.documentElement.style.setProperty('--ui-scale',   (state.settings.uiScale   / 100).toFixed(2));
     document.documentElement.style.setProperty('--zone-scale', (state.settings.zoneScale / 100).toFixed(2));
     if (state.settings.musicEnabled) { MusicPlayer.setVolume(state.settings.musicVol / 100); MusicPlayer.updateFromContext(); }

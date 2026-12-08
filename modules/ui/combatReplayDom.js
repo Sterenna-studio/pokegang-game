@@ -4,6 +4,8 @@
 // trainers. Business rules and rewards deliberately stay in their callers;
 // this module only owns HUD controls and visual replay primitives.
 
+import { getSpriteMotion } from './spriteMotion.js';
+
 export function bindCombatHudControls(hud, { onSpeed = null, onAction = null } = {}) {
   const speedButton = hud?.querySelector?.('.zchud-speed') ?? null;
   const actionButton = hud?.querySelector?.('.zchud-flee') ?? null;
@@ -111,7 +113,8 @@ export function createCombatReplayPresenter({
   logLine = () => {},
   formatAttack = () => '',
   formatFaint = turn => `${speciesName(turn.species_en)} K.O.`,
-  playHitEffect = () => {},
+  motion = getSpriteMotion(),
+  playHitEffect = target => { motion.play(target, 'hit'); },
   scheduleVisual,
   onSwitch = null,
 } = {}) {
@@ -222,8 +225,8 @@ export function createCombatReplayPresenter({
     const sprite = turn.side === 'enemy'
       ? enemySprite
       : playerSpriteHost?.querySelector?.('.combat-player-pk');
-    sprite?.classList?.remove('combat-hit');
-    sprite?.classList?.add('fainted');
+    // Pose tenue : un effet de coup en retard ne relève pas le sprite (spriteMotion).
+    if (sprite) motion.play(sprite, 'faint');
     return true;
   }
 

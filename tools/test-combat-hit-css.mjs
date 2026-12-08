@@ -1,36 +1,65 @@
-// Garde-fou #93 : l'effet de coup ne doit pas relancer l'apparition des
-// sprites de combat. Les deux classes écrivent la même propriété `animation` ;
-// si la règle .combat-hit d'un sprite ne garde pas combatPkAppear dans sa
-// liste, retirer .combat-hit recrée l'animation d'apparition (opacité 0) et
-// le Pokémon clignote après chaque coup.
+// Garde-fou #93, version structurelle. Le bug : .combat-hit et l'animation d'apparition
+// écrivaient la même propriété `animation` sur le même sprite ; retirer .combat-hit
+// relançait l'apparition (opacity 0) et le Pokémon clignotait après chaque coup.
+//
+// Depuis spriteMotion, l'invariant n'est plus « garder l'apparition au premier rang d'une
+// liste » mais : un sprite de combat ne porte AUCUNE animation de base, et chaque pose
+// (data-pose) en déclare exactement une. Rien ne peut donc être relancé par un retrait.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+
+import { MOTION_POSES } from '../data/motion-data.js';
 
 const css = (await readFile(new URL('../css/game-ui.css', import.meta.url), 'utf8'))
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
-function animationsFor(selector) {
+function rulesFor(selector) {
   const out = [];
   for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const list = selectors.split(',').map(s => s.trim());
-    if (!list.includes(selector)) continue;
-    const m = body.match(/(?:^|;)\s*animation\s*:\s*([^;]+)/);
-    if (m) out.push(m[1].trim());
+    if (selectors.split(',').map(s => s.trim()).includes(selector)) out.push(body);
   }
   return out;
 }
+const animationOf = body => body.match(/(?:^|;)\s*animation\s*:\s*([^;]+)/)?.[1].trim() ?? null;
 
-for (const base of ['.combat-enemy-pk', '.combat-sent-pk']) {
-  const appear = animationsFor(base);
-  assert.ok(appear.some(a => a.startsWith('combatPkAppear')),
-    `${base} doit jouer combatPkAppear à l'entrée`);
-
-  const hit = animationsFor(`${base}.combat-hit`);
-  assert.equal(hit.length, 1, `${base}.combat-hit doit avoir sa propre règle d'animation`);
-  const names = hit[0].split(',').map(part => part.trim().split(/\s+/)[0]);
-  assert.equal(names[0], 'combatPkAppear',
-    `${base}.combat-hit doit garder combatPkAppear au premier rang pour ne pas la relancer`);
-  assert.ok(names.includes('combatHit'), `${base}.combat-hit doit jouer combatHit`);
+// 1. Les sprites de combat n'ont plus d'animation propre : seules les poses animent.
+for (const sel of ['.combat-enemy-pk', '.combat-sent-pk', '.combat-player-pk']) {
+  for (const body of rulesFor(sel)) {
+    assert.equal(animationOf(body), null, `${sel} must not declare its own animation (use a pose)`);
+  }
 }
 
-console.log('✓ combat hit CSS: l\'effet de coup ne relance pas l\'apparition des sprites');
+// 2. Les anciennes classes qui entraient en collision ont disparu.
+assert.equal(rulesFor('.combat-hit').length, 0, '.combat-hit no longer exists');
+assert.equal(rulesFor('.fainted').length, 0, '.fainted no longer exists');
+assert.doesNotMatch(css, /\.combat-(enemy|sent)-pk\.combat-hit/);
+
+// 3. Chaque pose animée du catalogue a exactement une règle d'animation, durée lue dans --pose-ms.
+//    Les poses du décor (walk, react) vivent dans gang/gang.css : voir tools/test-sprite-actor.mjs.
+const DECOR_POSES = new Set(['walk', 'react', 'unlock']); // 'unlock' : bouton ⚔ de zone, voir test-zone-tier-unlock-effect.mjs
+for (const [name, def] of Object.entries(MOTION_POSES)) {
+  if (DECOR_POSES.has(name)) continue;
+  if (def.kind === 'rest') {
+    assert.equal(rulesFor(`[data-pose="${name}"]`).filter(b => animationOf(b)).length, 0, `${name} (rest) must not animate`);
+    continue;
+  }
+  const withAnimation = rulesFor(`[data-pose="${name}"]`).map(animationOf).filter(Boolean);
+  assert.equal(withAnimation.length, 1, `[data-pose="${name}"] must have exactly one animation rule`);
+  assert.match(withAnimation[0], new RegExp(`^combat\\w+\\s+var\\(--pose-ms,\\s*${def.ms}ms\\)`),
+    `[data-pose="${name}"] must read its duration from --pose-ms with the catalogue default (${def.ms}ms)`);
+}
+// Le K.O. reste affiché après son animation.
+assert.match(animationOf(rulesFor('[data-pose="faint"]')[0]), /\bforwards\b/);
+
+// 4. Les keyframes référencées existent, y compris les variantes du profil « réduit ».
+const keyframes = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
+for (const name of ['combatPkAppear', 'combatHit', 'combatFaint', 'combatPkFade', 'combatHitFlash', 'combatFaintFade']) {
+  assert.ok(keyframes.has(name), `@keyframes ${name} must exist`);
+}
+for (const pose of ['appear', 'hit', 'faint']) {
+  const reduced = rulesFor(`html[data-motion="reduced"] [data-pose="${pose}"]`);
+  assert.equal(reduced.length, 1, `reduced profile must override ${pose}`);
+  assert.match(reduced[0], /animation-name:\s*combat\w+/);
+}
+
+console.log('✓ combat pose CSS: no base animation on combat sprites, one animation per pose');
