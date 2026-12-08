@@ -5,6 +5,7 @@
 // headlessly without a browser dependency.
 
 import { FALLBACK_POKEMON_SVG } from '../../data/assets-data.js';
+import { getSpriteMotion } from './spriteMotion.js';
 
 export const COMBAT_SPEEDS = Object.freeze([1, 5, 100]);
 
@@ -135,6 +136,8 @@ export function renderCombatPokemonSprite({
   style = '',
   insertBefore = true,
   fallbackSrc = FALLBACK_POKEMON_SVG,
+  enter = true,
+  motion = getSpriteMotion(),
 } = {}) {
   if (!anchor) return null;
   const doc = anchor.ownerDocument ?? globalThis.document;
@@ -142,15 +145,19 @@ export function renderCombatPokemonSprite({
   if (!img) return null;
 
   img.className = className || 'combat-pokemon-sprite';
-  img.classList?.remove('fainted', 'ko', 'leaving', 'combat-hit', 'combat-sprite-fallback');
+  img.classList?.remove('ko', 'leaving', 'combat-sprite-fallback');
   if (img.style) img.style.cssText = style;
   resetSpriteVisibility(img);
+  // Un nœud réutilisé repart de zéro : pas de K.O. ni de coup hérité du Pokémon précédent,
+  // puis l'apparition du nouveau (désactivable pour un simple rafraîchissement d'image).
+  motion?.settle(img);
+  if (enter) motion?.play(img, 'appear');
   img.alt = alt || '';
   delete img.dataset?.combatFallback;
 
   img.onerror = function combatSpriteFallback() {
     resetSpriteVisibility(this);
-    this.classList?.remove('fainted', 'ko', 'leaving', 'combat-hit');
+    this.classList?.remove('ko', 'leaving');
     this.classList?.add('combat-sprite-fallback');
     if (this.dataset?.combatFallback === '1' || this.src === fallbackSrc) {
       this.onerror = null;

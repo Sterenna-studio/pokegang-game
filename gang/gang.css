@@ -236,8 +236,8 @@
   filter: drop-shadow(0 3px 2px rgba(0,0,0,.35));
   pointer-events: none;
 }
-.gang-env-clicked .gang-env-pmd-canvas {
-  animation: gang-env-click-bounce .5s ease;
+.gang-env-sprite[data-pose="react"] .gang-env-pmd-canvas {
+  animation: gang-env-click-bounce var(--pose-ms, 500ms) ease;
   transform-origin: 50% 75%;
 }
 .gang-env-clickable:hover .gang-env-pmd-canvas {
@@ -247,6 +247,10 @@
   .gang-env-sprite img, .gang-env-pmd-canvas,
   .gang-env-weather span { animation: none !important; }
 }
+/* Profil de mouvement du joueur (réglage « Animations »), même règle que prefers-reduced-motion. */
+html[data-motion="minimal"] .gang-env-sprite img,
+html[data-motion="minimal"] .gang-env-pmd-canvas,
+html[data-motion="minimal"] .gang-env-weather span { animation: none !important; }
 .gang-env-sprite img {
   width: 100%;
   height: 100%;
@@ -254,7 +258,7 @@
   image-rendering: pixelated;
   filter: drop-shadow(0 4px 3px rgba(0,0,0,.4));
 }
-.gang-env-sprite.idle img {
+.gang-env-sprite[data-pose="idle"] img {
   animation: gang-env-bob 2.4s ease-in-out infinite;
 }
 @keyframes gang-env-bob {
@@ -274,8 +278,8 @@
 /* Rebond au clic — anime `scale` (propriété indépendante de `transform`,
    déjà utilisé par la position/le flip) pour ne jamais entrer en conflit
    avec les deux autres niveaux de transform de ce sprite. */
-.gang-env-sprite.gang-env-clicked img {
-  animation: gang-env-bob 2.4s ease-in-out infinite, gang-env-click-bounce .5s ease;
+.gang-env-sprite[data-pose="react"] img {
+  animation: gang-env-bob 2.4s ease-in-out infinite, gang-env-click-bounce var(--pose-ms, 500ms) ease;
 }
 @keyframes gang-env-click-bounce {
   0%   { scale: 1; }

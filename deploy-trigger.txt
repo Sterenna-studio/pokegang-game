@@ -4,6 +4,6 @@ Auto-updated on every commit by .githooks/pre-commit.
 Garantit qu'un marqueur horodaté est présent dans chaque commit
 et que le workflow GitHub Actions se déclenche.
 
-Last update : 2026-12-04 07:56:59 +0100
+Last update : 2026-12-08 10:25:26 +0100
 Branch      : feat/zone-spawn-sheet
-Previous sha: b793a3f
+Previous sha: 804dbbd
