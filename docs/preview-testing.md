@@ -27,6 +27,10 @@ Depuis PowerShell :
 
 # Mettre à jour uniquement les outils QA, sans retransférer le jeu
 .\tools\deploy-ovh-previews.ps1 -Target web -ToolsOnly
+
+# Publier une variante à côté de la préversion de référence (essai, autre modèle) :
+# https://lab.sterenna.fr/pokegang-<variant>-preview/ ; web uniquement, sans outils QA.
+.\tools\deploy-ovh-previews.ps1 -Target web -Variant astra -WebSourceRoot C:\DEV\repos\pokegang-astra
 ```
 
 Le script transfère les huit entrées runtime et publie séparément les outils
