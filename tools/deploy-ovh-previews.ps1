@@ -4,6 +4,9 @@ param(
   [string]$Target = 'all',
   [string]$WebSourceRoot = '',
   [switch]$ToolsOnly,
+  # Publie le runtime web dans lab/pokegang-<Variant>-preview au lieu de pokegang-preview,
+  # pour comparer une variante (essai, autre modèle) sans écraser la préversion de référence.
+  [string]$Variant = '',
   [string]$SshTarget = 'sterenn@ssh.cluster129.hosting.ovh.net',
   [string]$RemoteLabRoot = '/home/sterenn/lab'
 )
@@ -17,6 +20,11 @@ if ($RemoteLabRoot -notmatch '^/home/[A-Za-z0-9_-]+/lab$') {
   throw "Remote lab root refusé: $RemoteLabRoot"
 }
 if ($ToolsOnly -and $Target -eq 'itch') { throw 'ToolsOnly concerne la preview web, pas itch.' }
+if ($Variant) {
+  if ($Variant -notmatch '^[a-z0-9][a-z0-9-]{0,30}$') { throw "Variant invalide: $Variant (minuscules, chiffres, tirets)" }
+  if ($Target -ne 'web') { throw 'Variant concerne uniquement la preview web: utiliser -Target web.' }
+  if ($ToolsOnly) { throw 'Variant et ToolsOnly sont incompatibles (les outils QA restent sur la preview de référence).' }
+}
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $WebSourceRoot) { $WebSourceRoot = $repoRoot }
@@ -24,7 +32,8 @@ $WebSourceRoot = (Resolve-Path -LiteralPath $WebSourceRoot).Path
 $runtimeEntries = @('index.html', 'app.js', 'css', 'data', 'modules', 'state', 'assets', 'gang')
 $optionalRuntimeEntries = @('music')
 $previewHeaders = Join-Path $PSScriptRoot 'preview.htaccess'
-$webRemote = "$RemoteLabRoot/pokegang-preview"
+$webName = if ($Variant) { "pokegang-$Variant-preview" } else { 'pokegang-preview' }
+$webRemote = "$RemoteLabRoot/$webName"
 $itchRemote = "$RemoteLabRoot/pokegang-itch-preview"
 
 function Invoke-Native {
@@ -107,7 +116,7 @@ if ($Target -in @('web', 'all')) {
   if ($ToolsOnly) { Write-Host '[preview] Publication des outils QA uniquement...' }
   else { Write-Host '[preview] Publication du runtime web FR et des outils QA...' }
   if (-not $ToolsOnly) { Publish-Runtime -SourceRoot $WebSourceRoot -RemotePath $webRemote }
-  Publish-LabTools
+  if (-not $Variant) { Publish-LabTools }
 }
 
 if (-not $ToolsOnly -and $Target -in @('itch', 'all')) {
@@ -126,7 +135,7 @@ Invoke-Native -FilePath 'ssh' -Arguments @(
 
 Write-Host '[preview] Publication terminée.'
 if ($Target -in @('web', 'all')) {
-  Write-Host '  Web  : https://lab.sterenna.fr/pokegang-preview/'
+  Write-Host "  Web  : https://lab.sterenna.fr/$webName/"
 }
 if (-not $ToolsOnly -and $Target -in @('itch', 'all')) {
   Write-Host '  Itch : https://lab.sterenna.fr/pokegang-itch-preview/'

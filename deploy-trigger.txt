@@ -4,6 +4,6 @@ Auto-updated on every commit by .githooks/pre-commit.
 Garantit qu'un marqueur horodaté est présent dans chaque commit
 et que le workflow GitHub Actions se déclenche.
 
-Last update : 2026-12-15 18:43:12 +0100
-Branch      : exp/gpt-astra-improve
-Previous sha: fb7bd8b
+Last update : 2026-12-15 19:00:05 +0100
+Branch      : HEAD
+Previous sha: 303cf43
