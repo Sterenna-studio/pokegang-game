@@ -9,6 +9,7 @@ function element(dataset = {}) {
     querySelectorAll: () => [],
   };
 }
+globalThis.t = (key, args) => args ? `${key} ${JSON.stringify(args)}` : key;
 const grid = element(), panel = element(), filter = { value: 'pot2' }, search = { value: '' };
 const controls = {
   pokemonGrid: grid, pokemonDetail: panel, pcFilter: filter, pcSearch: search,
@@ -61,3 +62,29 @@ cards[0].click({});
 controls.btnGroupFav.click();
 assert.equal(pokemons[0].favorite, true);
 assert.equal(pokemons[1].favorite, false);
+
+assert.match(grid.html, /Lv\.5/);
+pokemons[0].level = 6;
+renderPokemonGrid();
+assert.match(grid.html, /Lv\.6/);
+controls.pcGroupChk.change({ target: { checked: false } });
+const unchanged = cards;
+renderPokemonGrid();
+assert.equal(cards, unchanged);
+pokemons[0].favorite = false;
+renderPokemonGrid();
+assert.notEqual(cards, unchanged);
+pokemons[0].id = 'replacement';
+renderPokemonGrid();
+assert.equal(cards[0].dataset.pkId, 'replacement');
+assert.equal(cards.length, 8);
+
+// A normal click opens a full detail sheet, outside this small DOM fixture.
+controls.pokemonDetail = null;
+cards[3].click({});
+controls.pokemonDetail = panel;
+cards[0].click({ shiftKey: true });
+assert.match(panel.innerHTML, /pc_selected_count {"n":4}/);
+assert.match(panel.innerHTML, /pc_sellable_count {"n":1}/);
+cards[2].click({ metaKey: true });
+assert.match(panel.innerHTML, /pc_selected_count {"n":3}/);

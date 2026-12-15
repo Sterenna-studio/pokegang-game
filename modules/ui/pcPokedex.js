@@ -291,7 +291,7 @@ const ZONE_BY_ID = createObjectProxy(getZoneById);
 
 let pcSelectedId = null;
 let pcSelectedIds = new Set(); // Ctrl/Shift+click multi-selection
-let _pcLastClickedIdx = -1;   // ancre pour la sélection par plage (Shift+click)
+let _pcAnchorId = null;   // ancre pour la sélection par plage (Shift+click)
 let _pcSelectedGroups = new Set(); // multi-sélection en mode groupé
 let pcPage = 0;
 let pcGridCols = 6;   // colonnes de la grille (configurable)
@@ -304,7 +304,7 @@ let _pcLastRenderKey = ''; // tracks last filter/sort/page combo to avoid unnece
 function resetPcSelection() {
   pcSelectedId = null;
   pcSelectedIds.clear();
-  _pcLastClickedIdx = -1;
+  _pcAnchorId = null;
   _pcSelectedGroups.clear();
   pcGroupSpecies = null;
   _grpPotFilter = 0;
@@ -314,7 +314,7 @@ function resetPcSelection() {
 // Helper exposé sur globalThis pour les modules externes (ex: pcTopPower.js)
 // qui veulent pré-sélectionner un Pokémon et basculer vers la vue grille.
 function _pcSetSelectedIds(ids) {
-  pcSelectedIds.clear();
+  resetPcSelection();
   if (Array.isArray(ids) && ids.length) {
     ids.forEach(id => pcSelectedIds.add(id));
     pcSelectedId = ids[0];
@@ -1193,39 +1193,39 @@ function _buildPCCard(p, teamIds, trainingIds, pensionIds) {
   </div>`;
 }
 
+function syncCardSelection(cards) {
+  for (const card of cards) {
+    card.classList.toggle('selected', card.dataset.pkId === pcSelectedId);
+    card.classList.toggle('multi-selected', pcSelectedIds.has(card.dataset.pkId));
+  }
+}
+
 function _bindPCCardListeners(el) {
   el.addEventListener('click', (e) => {
-    const cards = [...document.querySelectorAll('#pcGrid .pc-pokemon')];
-    const idx   = cards.indexOf(el);
-
-    if (e.shiftKey && _pcLastClickedIdx >= 0 && idx >= 0) {
-      // Shift+Click : sélection de plage
-      const lo = Math.min(_pcLastClickedIdx, idx);
-      const hi = Math.max(_pcLastClickedIdx, idx);
-      cards.slice(lo, hi + 1).forEach(c => { pcSelectedIds.add(c.dataset.pkId); c.classList.add('multi-selected'); });
-      renderPokemonDetail();
-    } else if (e.ctrlKey || e.metaKey) {
-      // Ctrl+Click : basculer la multi-sélection sans rebuild complet
-      const id = el.dataset.pkId;
-      if (pcSelectedIds.has(id)) {
-        pcSelectedIds.delete(id);
-        el.classList.remove('multi-selected');
-      } else {
-        pcSelectedIds.add(id);
-        el.classList.add('multi-selected');
+    const cards = [...document.getElementById('pokemonGrid').querySelectorAll('.pc-pokemon')];
+    const id = el.dataset.pkId;
+    const anchor = cards.findIndex(c => c.dataset.pkId === _pcAnchorId);
+    const idx = cards.indexOf(el);
+    if (e.shiftKey && anchor >= 0 && idx >= 0) {
+      // Only extend from a card still visible on this page, even after sorting.
+      for (const card of cards.slice(Math.min(anchor, idx), Math.max(anchor, idx) + 1)) {
+        pcSelectedIds.add(card.dataset.pkId);
       }
-      _pcLastClickedIdx = idx;
-      renderPokemonDetail();
     } else {
-      // Clic normal : effacer la multi-sélection, sélectionner ce Pokémon
-      if (pcSelectedIds.size > 0) {
+      _pcAnchorId = id;
+      if (e.ctrlKey || e.metaKey) {
+        if (pcSelectedIds.has(id)) pcSelectedIds.delete(id);
+        else pcSelectedIds.add(id);
+      } else {
         pcSelectedIds.clear();
-        document.querySelectorAll('.pc-pokemon.multi-selected').forEach(c => c.classList.remove('multi-selected'));
+        pcSelectedId = id;
+        renderPCTab();
+        return;
       }
-      _pcLastClickedIdx = idx;
-      pcSelectedId = el.dataset.pkId;
-      renderPCTab();
     }
+    pcSelectedId = pcSelectedIds.size === 1 ? pcSelectedIds.values().next().value : null;
+    syncCardSelection(cards);
+    renderPokemonDetail();
   });
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -1353,7 +1353,7 @@ function renderPokemonGrid(forceRebuild = false) {
   const pageSize = pcGroupMode ? Math.max(1, list.length) : (pcGridCols * pcGridRows);
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   if (pcPage >= totalPages) pcPage = totalPages - 1;
-  const pageList = list.slice(pcPage * pageSize, (pcPage + 1) * pageSize);
+  const pageList = pcGroupMode ? list : list.slice(pcPage * pageSize, (pcPage + 1) * pageSize);
 
   const pagination = document.getElementById('pcPagination');
   const teamIds = new Set([...state.gang.bossTeam]);
@@ -1361,14 +1361,36 @@ function renderPokemonGrid(forceRebuild = false) {
   const trainingIds = new Set(state.trainingRoom.pokemon);
   const pensionIds = getPensionSlotIds();
 
-  // Render key: rebuild on any change (list length catches sells/releases, species catches evolutions)
-  const speciesHash = list.slice(pcPage * pageSize, (pcPage + 1) * pageSize).map(p => p.species_en + p.level).join(',').length;
-  const renderKey = `${search}|${filter}|${sort}|${pcPage}|${totalPages}|${list.length}|${speciesHash}|${pcGroupMode}|${pcGridCols}|${pcGroupSpecies}`;
+  // Compare visible data, not the length of concatenated species names.
+  const groups = new Map();
+  if (pcGroupMode) {
+    for (const p of list) {
+      const species = p.species_en;
+      if (!groups.has(species)) groups.set(species, {
+        count: 0, maxPot: 0, maxLvl: 0, hasFav: false, hasShiny: false,
+      });
+      const group = groups.get(species);
+      group.count++;
+      group.maxPot = Math.max(group.maxPot, p.potential);
+      group.maxLvl = Math.max(group.maxLvl, p.level);
+      group.hasFav ||= !!p.favorite;
+      group.hasShiny ||= !!p.shiny;
+    }
+  }
+  const visible = pcGroupMode ? [...groups] : pageList.map(p => [
+    p.id, p.species_en, p.level, p.potential, p.favorite, p.shiny,
+    teamIds.has(p.id), trainingIds.has(p.id), pensionIds.has(p.id),
+  ]);
+  const renderKey = JSON.stringify([
+    search, filter, sort, pcPage, totalPages, list.length, pcGridCols, pcGroupMode,
+    pcGroupSpecies, [..._pcSelectedGroups], state.settings?.spriteMode, visible,
+  ]);
   const needsRebuild = forceRebuild || renderKey !== _pcLastRenderKey;
 
   if (needsRebuild) {
     _pcLastRenderKey = renderKey;
 
+    grid.title = _t(pcGroupMode ? 'pc_ctrl_click_species' : 'pc_ctrl_click');
     // Apply dynamic grid columns
     grid.style.gridTemplateColumns = `repeat(${pcGridCols}, 1fr)`;
 
@@ -1384,17 +1406,8 @@ function renderPokemonGrid(forceRebuild = false) {
 
     if (pcGroupMode) {
       // ── Mode regroupement : une carte par espèce ──────────────
-      const groups = {};
-      for (const p of list) {
-        if (!groups[p.species_en]) groups[p.species_en] = [];
-        groups[p.species_en].push(p);
-      }
-      const sortedGroups = Object.entries(groups).sort((a, b) => b[1].length - a[1].length);
-      grid.innerHTML = sortedGroups.map(([species, pks]) => {
-        const maxPot = Math.max(...pks.map(p => p.potential));
-        const maxLvl = Math.max(...pks.map(p => p.level));
-        const hasShiny = pks.some(p => p.shiny);
-        const hasFav   = pks.some(p => p.favorite);
+      const sortedGroups = visible.sort((a, b) => b[1].count - a[1].count);
+      grid.innerHTML = sortedGroups.map(([species, { count, maxPot, maxLvl, hasShiny, hasFav }]) => {
         const isSelected = pcGroupSpecies === species || _pcSelectedGroups.has(species);
         return `<div class="pc-group-card${isSelected ? ' selected' : ''}" data-group-species="${species}"
           style="position:relative;cursor:pointer;padding:4px 2px;border-radius:var(--radius-sm);
@@ -1402,7 +1415,7 @@ function renderPokemonGrid(forceRebuild = false) {
           background:var(--bg-card);text-align:center;transition:border-color .15s;overflow:hidden">
           <img src="${pokeSprite(species, hasShiny)}" style="width:48px;height:48px;${hasShiny ? 'filter:drop-shadow(0 0 4px gold)' : ''}">
           <div style="font-size:7px;font-family:var(--font-pixel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px">${speciesName(species)}</div>
-          <div style="font-size:8px;color:var(--gold)">×${pks.length}</div>
+          <div style="font-size:8px;color:var(--gold)">×${count}</div>
           <div style="font-size:6px;color:var(--text-dim)">${'★'.repeat(maxPot)} Lv.${maxLvl}</div>
           ${hasFav  ? '<div style="position:absolute;top:2px;right:2px;font-size:9px;line-height:1">⭐</div>' : ''}
           ${hasShiny ? '<div style="position:absolute;top:2px;left:2px;font-size:9px;line-height:1">✨</div>' : ''}
@@ -1440,28 +1453,8 @@ function renderPokemonGrid(forceRebuild = false) {
       grid.querySelectorAll('.pc-pokemon').forEach(el => _bindPCCardListeners(el));
     }
 
-  } else {
-    // Soft update: append new cards, sync classes — no full rebuild
-    if (!pcGroupMode) {
-      const existingIds = new Set([...grid.querySelectorAll('.pc-pokemon')].map(el => el.dataset.pkId));
-      let added = 0;
-      for (const p of pageList) {
-        if (!existingIds.has(p.id)) {
-          const wrap = document.createElement('div');
-          wrap.innerHTML = _buildPCCard(p, teamIds, trainingIds, pensionIds);
-          const card = wrap.firstElementChild;
-          if (card) { grid.appendChild(card); _bindPCCardListeners(card); added++; }
-        }
-      }
-      grid.querySelectorAll('.pc-pokemon').forEach(el => {
-        el.classList.toggle('selected', el.dataset.pkId === pcSelectedId);
-        el.classList.toggle('multi-selected', pcSelectedIds.has(el.dataset.pkId));
-      });
-      if (added > 0 && pagination) {
-        const countEl = pagination.querySelector('span');
-        if (countEl) countEl.textContent = `${pcPage + 1} / ${totalPages} (${list.length})`;
-      }
-    }
+  } else if (!pcGroupMode) {
+    syncCardSelection(grid.querySelectorAll('.pc-pokemon'));
   }
 }
 
@@ -1997,8 +1990,8 @@ function renderPokemonDetail() {
     });
 
     document.getElementById('btnClearMulti')?.addEventListener('click', () => {
-      pcSelectedIds.clear();
-      document.querySelectorAll('.pc-pokemon.multi-selected').forEach(c => c.classList.remove('multi-selected'));
+      resetPcSelection();
+      syncCardSelection(document.getElementById('pokemonGrid').querySelectorAll('.pc-pokemon'));
       renderPokemonDetail();
     });
     return;

@@ -485,7 +485,7 @@ const I18N = {
   pc_ctrl_click_species:   { fr:'Ctrl+Clic pour ajouter/retirer des espèces', en:'Ctrl+Click to add/remove species' },
   pc_cancel_selection:     { fr:'Annuler la sélection', en:'Cancel selection' },
   pc_selected_count:       { fr:'{n} sélectionné(s)', en:'{n} selected' },
-  pc_ctrl_click:           { fr:'Ctrl+Clic pour ajouter/retirer', en:'Ctrl+Click to add/remove' },
+  pc_ctrl_click:           { fr:'Ctrl/⌘ + clic pour ajouter ou retirer · Maj + clic pour sélectionner une plage', en:'Ctrl/⌘ + click to toggle · Shift + click to select a range' },
   pc_removed_from_pension_notice:{ fr:'{pokemon} retiré de la pension', en:'{pokemon} removed from daycare' },
   pc_removed_from_training_notice:{ fr:'{pokemon} retiré de la formation', en:'{pokemon} removed from training' },
   pc_renamed_notice:       { fr:'{pokemon} renommé "{name}"', en:'{pokemon} renamed "{name}"' },
