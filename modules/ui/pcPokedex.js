@@ -306,6 +306,9 @@ function resetPcSelection() {
   pcSelectedIds.clear();
   _pcLastClickedIdx = -1;
   _pcSelectedGroups.clear();
+  pcGroupSpecies = null;
+  _grpPotFilter = 0;
+  _grpIncludeShiny = false;
 }
 
 // Helper exposé sur globalThis pour les modules externes (ex: pcTopPower.js)
@@ -865,9 +868,10 @@ function renderPCTab() {
       </select>
       <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-pixel);font-size:8px;color:var(--text-dim);cursor:pointer;user-select:none">
         <input type="checkbox" id="pcGroupChk" ${pcGroupMode?'checked':''} style="accent-color:var(--gold)">
-        Grouper
+        ${_t('pc_group')}
       </label>
       <div style="flex:1"></div>
+      <span style="font-size:10px;color:var(--text-dim)">${_t('pc_entire_collection')}</span>
         ${_tbXpEvo.length > 0 ? `<button id="pcBtnEvoXP" style="font-family:var(--font-pixel);font-size:7px;padding:3px 8px;background:var(--bg);border:1px solid var(--green,#4caf50);border-radius:var(--radius-sm);color:var(--green,#4caf50);cursor:pointer" title="${_t('pc_evolve_all_ready')}">⬆ XP (${_tbXpEvo.length})</button>` : ''}
         ${_tbStoneEvo.length > 0 ? `<button id="pcBtnEvoStone" style="font-family:var(--font-pixel);font-size:7px;padding:3px 8px;background:var(--bg);border:1px solid ${_stoneHave > 0 ? 'var(--gold)' : 'var(--border)'};border-radius:var(--radius-sm);color:${_stoneHave > 0 ? 'var(--gold)' : 'var(--text-dim)'};cursor:pointer" title="${_t('pc_evolve_all_stone', { n: _stoneHave })}">💎 ${_t('pc_stone')} (${_tbStoneEvo.length})</button>` : ''}
         ${(() => { const n = (state.settings?.protectedSpecies||[]).length; return `<button id="pcBtnProtected" style="font-family:var(--font-pixel);font-size:7px;padding:3px 8px;background:var(--bg);border:1px solid ${n>0?'var(--green)':'var(--border)'};border-radius:var(--radius-sm);color:${n>0?'var(--green)':'var(--text-dim)'};cursor:pointer" title="${_t('pc_protected_auto_sales')}">🛡 ${_t('pc_protected')}${n>0?` (${n})`:''}</button>`; })()}
@@ -880,8 +884,8 @@ function renderPCTab() {
     });
     document.getElementById('pcGroupChk')?.addEventListener('change', e => {
       pcGroupMode = e.target.checked;
-      pcGroupSpecies = null; pcPage = 0;
-      _pcSelectedGroups.clear(); _pcLastClickedIdx = -1;
+      resetPcSelection();
+      pcPage = 0;
       renderPokemonGrid(true); renderPokemonDetail();
     });
     document.getElementById('pcBtnEvoXP')?.addEventListener('click', () => {
@@ -1293,10 +1297,7 @@ function _bindPCCardListeners(el) {
   });
 }
 
-function renderPokemonGrid(forceRebuild = false) {
-  const grid = document.getElementById('pokemonGrid');
-  if (!grid) return;
-
+function filteredPcList() {
   let list = [...state.pokemons];
 
   // Search filter
@@ -1319,6 +1320,23 @@ function renderPokemonGrid(forceRebuild = false) {
   }
   else if (filter === 'training') list = list.filter(p => state.trainingRoom?.pokemon?.includes(p.id));
 
+  return { list, search, filter };
+}
+
+// Mirror sellPokemon's hard exclusions before quoting a selection.
+function selectionForSale(pks, teamIds, includeShiny = false) {
+  const pension = getPensionSlotIds();
+  const training = new Set(state.trainingRoom?.pokemon);
+  return pks.filter(p => !p.favorite && (!p.shiny || includeShiny) &&
+    !teamIds.has(p.id) && !training.has(p.id) && !pension.has(p.id) &&
+    !p.homesick && !SPECIES_BY_EN[p.species_en]?.noSell);
+}
+
+function renderPokemonGrid(forceRebuild = false) {
+  const grid = document.getElementById('pokemonGrid');
+  if (!grid) return;
+  const { list, search, filter } = filteredPcList();
+
   // Sort
   const sort = document.getElementById('pcSort')?.value || 'recent';
   switch (sort) {
@@ -1332,7 +1350,7 @@ function renderPokemonGrid(forceRebuild = false) {
     case 'recent':    break;
   }
 
-  const pageSize = pcGroupMode ? list.length : (pcGridCols * pcGridRows);
+  const pageSize = pcGroupMode ? Math.max(1, list.length) : (pcGridCols * pcGridRows);
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   if (pcPage >= totalPages) pcPage = totalPages - 1;
   const pageList = list.slice(pcPage * pageSize, (pcPage + 1) * pageSize);
@@ -1377,7 +1395,7 @@ function renderPokemonGrid(forceRebuild = false) {
         const maxLvl = Math.max(...pks.map(p => p.level));
         const hasShiny = pks.some(p => p.shiny);
         const hasFav   = pks.some(p => p.favorite);
-        const isSelected = pcGroupSpecies === species;
+        const isSelected = pcGroupSpecies === species || _pcSelectedGroups.has(species);
         return `<div class="pc-group-card${isSelected ? ' selected' : ''}" data-group-species="${species}"
           style="position:relative;cursor:pointer;padding:4px 2px;border-radius:var(--radius-sm);
           border:2px solid ${isSelected ? 'var(--gold)' : 'var(--border)'};
@@ -1394,20 +1412,21 @@ function renderPokemonGrid(forceRebuild = false) {
       grid.querySelectorAll('.pc-group-card').forEach(el => {
         el.addEventListener('click', (e) => {
           const species = el.dataset.groupSpecies;
+          _grpIncludeShiny = false;
+          _grpPotFilter = 0;
           if (e.ctrlKey || e.metaKey) {
+            pcGroupSpecies = null;
             // Ctrl+Click : multi-sélection de groupes
             if (_pcSelectedGroups.has(species)) {
               _pcSelectedGroups.delete(species);
-              el.style.border = '2px solid var(--border)';
             } else {
               _pcSelectedGroups.add(species);
-              el.style.border = '2px solid var(--gold)';
             }
+            renderPokemonGrid(true);
             renderPokemonDetail();
           } else {
             _pcSelectedGroups.clear();
             pcGroupSpecies = species;
-            _grpPotFilter = 0;
             renderPokemonGrid(true);
             renderPokemonDetailGroup(pcGroupSpecies);
           }
@@ -1814,10 +1833,13 @@ function renderPokemonDetail() {
     panel.classList.remove('hidden');
     const tIds = new Set([...state.gang.bossTeam]);
     for (const a of state.agents) a.team.forEach(id => tIds.add(id));
-    const allPks = [..._pcSelectedGroups].flatMap(sp =>
-      state.pokemons.filter(p => p.species_en === sp)
-    );
-    const sellable = allPks.filter(pk => !pk.shiny && !pk.favorite && !tIds.has(pk.id));
+    // Preserve selection order when evolution stones are limited.
+    const groups = new Map([..._pcSelectedGroups].map(sp => [sp, []]));
+    for (const p of filteredPcList().list) groups.get(p.species_en)?.push(p);
+    for (const [sp, members] of groups) if (!members.length) _pcSelectedGroups.delete(sp);
+    const allPks = [...groups.values()].flat();
+    if (!allPks.length) { panel.classList.add('hidden'); return; }
+    const sellable = selectionForSale(allPks, tIds);
     const totalValue = sellable.reduce((s, pk) => s + calculatePrice(pk), 0);
     const shinyCount = allPks.filter(p => p.shiny).length;
     const { xpEvolvable: gmXpEvo, stoneEvolvable: gmStoneEvo } = _getEvoInfo(allPks);
@@ -1885,11 +1907,12 @@ function renderPokemonDetail() {
   // ── Multi-sélection ───────────────────────────────────────────
   if (pcSelectedIds.size > 1) {
     panel.classList.remove('hidden');
-    const pks = [...pcSelectedIds].map(id => state.pokemons.find(p => p.id === id)).filter(Boolean);
+    const byId = new Map(state.pokemons.map(p => [p.id, p]));
+    const pks = [...pcSelectedIds].map(id => byId.get(id)).filter(Boolean);
     const tIds = new Set([...state.gang.bossTeam]);
     for (const a of state.agents) a.team.forEach(id => tIds.add(id));
     // Shinies excluded from group sell by default — must sell from individual sheet
-    const sellable = pks.filter(pk => !pk.favorite && !pk.shiny && !tIds.has(pk.id));
+    const sellable = selectionForSale(pks, tIds);
     const totalValue = sellable.reduce((s, pk) => s + calculatePrice(pk), 0);
     const shinyCount = pks.filter(pk => pk.shiny).length;
     const favCount   = pks.filter(pk => pk.favorite).length;
@@ -2384,19 +2407,23 @@ let _grpIncludeShiny = false; // inclure chromas dans la vente groupée
 function renderPokemonDetailGroup(species) {
   const panel = document.getElementById('pokemonDetail');
   if (!panel) return;
-  const allPks = state.pokemons.filter(p => p.species_en === species);
-  if (!allPks.length) { panel.classList.add('hidden'); return; }
+  const allPks = filteredPcList().list.filter(p => p.species_en === species);
+  if (!allPks.length) { resetPcSelection(); panel.classList.add('hidden'); return; }
   panel.classList.remove('hidden');
   const sp = SPECIES_BY_EN[species];
   const tIds = new Set([...state.gang.bossTeam]);
   for (const a of state.agents) a.team.forEach(id => tIds.add(id));
 
-  // Potential filter
+  // A sale or evolution can remove the last member of the chosen tier.
+  if (_grpPotFilter && !allPks.some(p => p.potential === _grpPotFilter)) {
+    _grpPotFilter = 0;
+    _grpIncludeShiny = false;
+  }
   const pks = _grpPotFilter ? allPks.filter(p => p.potential === _grpPotFilter) : allPks;
   // Shinies exclus par défaut — toggle _grpIncludeShiny pour les inclure
-  const sellable = pks.filter(p => !p.favorite && (!p.shiny || _grpIncludeShiny) && !tIds.has(p.id));
+  const sellable = selectionForSale(pks, tIds, _grpIncludeShiny);
   const totalValue = sellable.reduce((s, p) => s + calculatePrice(p), 0);
-  const shinyCount = allPks.filter(p => p.shiny).length;
+  const shinyCount = pks.filter(p => p.shiny).length;
   const maxPot = Math.max(...allPks.map(p => p.potential));
   const maxLvl = Math.max(...allPks.map(p => p.level));
   const allFav  = pks.length > 0 && pks.every(p => p.favorite);
@@ -2416,7 +2443,7 @@ function renderPokemonDetailGroup(species) {
     ${potsPresent.length > 1 ? `
     <div style="display:flex;gap:3px;justify-content:center;margin-bottom:8px">
       <button class="grp-pot-btn${_grpPotFilter === 0 ? ' grp-pot-active' : ''}" data-pot="0"
-        style="font-size:8px;padding:2px 6px;background:var(--bg);border:1px solid ${_grpPotFilter===0?'var(--gold)':'var(--border)'};border-radius:2px;color:${_grpPotFilter===0?'var(--gold)':'var(--text-dim)'};cursor:pointer">Tous</button>
+        style="font-size:8px;padding:2px 6px;background:var(--bg);border:1px solid ${_grpPotFilter===0?'var(--gold)':'var(--border)'};border-radius:2px;color:${_grpPotFilter===0?'var(--gold)':'var(--text-dim)'};cursor:pointer">${_t('static_filter_all_pc')}</button>
       ${potsPresent.map(pot => `
         <button class="grp-pot-btn${_grpPotFilter === pot ? ' grp-pot-active' : ''}" data-pot="${pot}"
           style="font-size:8px;padding:2px 6px;background:var(--bg);border:1px solid ${_grpPotFilter===pot?'var(--gold)':'var(--border)'};border-radius:2px;color:${_grpPotFilter===pot?'var(--gold)':'var(--text-dim)'};cursor:pointer">
@@ -2474,6 +2501,7 @@ function renderPokemonDetailGroup(species) {
   // Potential filter buttons
   panel.querySelectorAll('.grp-pot-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      _grpIncludeShiny = false;
       _grpPotFilter = parseInt(btn.dataset.pot);
       renderPokemonDetailGroup(species);
     });
