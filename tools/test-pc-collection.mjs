@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { configurePcPokedex, renderPCTab, renderPokemonGrid } from '../modules/ui/pcPokedex.js';
+import { I18N } from '../data/i18n-data.js';
+import { configurePcPokedex, filterPCBySpecies, renderPokedexTab, renderPCTab, renderPokemonGrid } from '../modules/ui/pcPokedex.js';
 
 // Minimal DOM for the real grid and panel handlers. Never load sprites or storage.
 function element(dataset = {}) {
@@ -88,3 +89,51 @@ assert.match(panel.innerHTML, /pc_selected_count {"n":4}/);
 assert.match(panel.innerHTML, /pc_sellable_count {"n":1}/);
 cards[2].click({ metaKey: true });
 assert.match(panel.innerHTML, /pc_selected_count {"n":3}/);
+
+controls.pcResults = element();
+controls.pcClearFilters = element();
+pokemons[0].nick = 'Éclair';
+for (const [query, count] of [[' EVOLI ', 7], ['eevee', 7], ['eclair', 1], ['#133', 7], ['#151', 1], ['#15', 0]]) {
+  search.value = query;
+  renderPokemonGrid();
+  assert.equal(cards.length, count, query);
+  assert.equal(controls.pcResults.textContent, 'pc_matches ' + JSON.stringify({ n: count, total: 9 }));
+  assert.equal(controls.pcClearFilters.hidden, false);
+}
+assert.match(grid.html, /pc_no_result/);
+filter.value = 'shiny';
+configurePcPokedex({
+  setPcView: view => assert.equal(view, 'grid'),
+  switchTab(tab) { assert.equal(tab, 'tabPC'); renderPCTab(); },
+});
+filterPCBySpecies('eevee');
+assert.equal(filter.value, 'all');
+assert.equal(search.value, '#133');
+assert.equal(cards.length, 8);
+search.value = '';
+renderPokemonGrid();
+assert.equal(controls.pcClearFilters.hidden, true);
+
+const dex = controls.pokedexGrid = element();
+dex.style.removeProperty = () => {};
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '60px' });
+controls.dexCounter = element();
+controls.dexFilterBar = element();
+controls.dexSearchInput = element();
+state.pokedex = {};
+configurePcPokedex({
+  getSpeciesList: () => [...Object.values(species), { en: 'pikachu', fr: 'Pikachu', dex: 25 }],
+  getDexKantoCaught: () => 0, getDexJohtoCaught: () => 0, getDexNationalCaught: () => 0,
+  getShinySpeciesCount: () => 0, getKantoDexSize: () => 151, getNationalDexSize: () => 493,
+});
+controls.dexSearchInput.value = '#025';
+renderPokedexTab();
+assert.match(dex.innerHTML, /data-dex-en="pikachu"/);
+assert.doesNotMatch(dex.innerHTML, /data-dex-en="eevee"/);
+controls.dexSearchInput.value = ' evoli ';
+controls.dexSearchInput.input();
+assert.match(dex.innerHTML, /data-dex-en="eevee"/);
+for (const key of ['pc_group', 'pc_entire_collection', 'pc_search_hint', 'dex_search_hint', 'pc_matches', 'pc_clear_filters']) {
+  assert.ok(I18N[key].fr && I18N[key].en, key);
+}
+console.log('PC and Pokédex collection checks passed');

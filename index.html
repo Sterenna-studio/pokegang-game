@@ -261,7 +261,7 @@
         <div class="pc-layout">
           <div class="pc-main">
             <div id="filterBar">
-              <input type="text" id="pcSearch" placeholder="Rechercher..." data-i18n-placeholder="static_search">
+              <input type="search" id="pcSearch" placeholder="Nom, surnom ou #025" data-i18n-placeholder="pc_search_hint" aria-label="Nom, surnom ou #025" data-i18n-aria-label="pc_search_hint">
               <select id="pcSort">
                 <option value="recent" data-i18n="static_sort_recent">Recent</option>
                 <option value="potential" data-i18n="static_sort_potential">Potentiel</option>
@@ -285,6 +285,8 @@
                 <option value="pension" data-i18n="static_filter_daycare">[PS] Pension</option>
                 <option value="training" data-i18n="static_filter_training">[TR] Formation</option>
               </select>
+              <span id="pcResults" role="status"></span>
+              <button type="button" class="pc-page-btn" id="pcClearFilters" data-i18n="pc_clear_filters" hidden>Effacer les filtres</button>
             </div>
             <div id="pokemonGrid"></div>
             <div id="pcPagination" class="pc-pagination"></div>
@@ -315,7 +317,7 @@
       <section id="tabPokedex" class="tab-pane">
         <div class="dex-layout">
           <div class="dex-left">
-            <div id="dexSearch" style="margin-bottom:8px"><input id="dexSearchInput" type="text" placeholder="Rechercher..." data-i18n-placeholder="static_search" style="width:100%;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 8px;font-family:var(--font-pixel);font-size:9px"></div>
+            <div id="dexSearch" style="margin-bottom:8px"><input id="dexSearchInput" type="search" placeholder="Nom ou #025" data-i18n-placeholder="dex_search_hint" aria-label="Nom ou #025" data-i18n-aria-label="dex_search_hint" style="width:100%;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 8px;font-family:var(--font-pixel);font-size:9px"></div>
             <div id="pokedexGrid"></div>
           </div>
           <aside id="dexDetail" class="dex-detail hidden"></aside>
@@ -435,7 +437,7 @@
   <script defer src="./data/zones-sinnoh-data.js?v=5fc631a9"></script>
   <script defer src="./data/regions-config.js?v=24c6caa4"></script>
   <script defer src="./data/moves-data.js?v=e03d778d"></script>
-  <script type="module" src="./app.js?v=2154e4b6"></script>
+  <script type="module" src="./app.js?v=d05d7c80"></script>
   <!-- Offline / background idle catchup system -->
   <script type="module" src="./modules/systems/offlineCatchup.js?v=49bfc8f2"></script>
   <!-- Offline mission report (modal de rapport au retour de tab) -->

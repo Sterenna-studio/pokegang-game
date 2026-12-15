@@ -341,14 +341,17 @@ function setPcPage(value = 0) {
 
 // ── Filter PC to a specific species (from detail panel or Pokédex) ──
 function filterPCBySpecies(species_en) {
-  switchTab('tabPC');
+  resetPcSelection();
+  setPcView('grid');
   const searchEl = document.getElementById('pcSearch');
-  if (searchEl) searchEl.value = speciesName(species_en);
+  const filterEl = document.getElementById('pcFilter');
+  const dex = SPECIES_BY_EN[species_en]?.dex;
+  if (searchEl) searchEl.value = dex == null ? speciesName(species_en) : '#' + String(dex).padStart(3, '0');
+  if (filterEl) filterEl.value = 'all';
   pcGroupMode = false;
-  pcGroupSpecies = null;
   pcPage = 0;
   _pcLastRenderKey = '';
-  renderPCTab();
+  switchTab('tabPC');
 }
 
 // ── Context Menu ──────────────────────────────────────────────
@@ -1297,12 +1300,25 @@ function _bindPCCardListeners(el) {
   });
 }
 
-function filteredPcList() {
-  let list = [...state.pokemons];
+function normalizeSearch(value) {
+  return String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
 
-  // Search filter
-  const search = document.getElementById('pcSearch')?.value?.toLowerCase() || '';
-  if (search) list = list.filter(p => speciesName(p.species_en).toLowerCase().includes(search) || p.species_en.includes(search));
+function matchesSpecies(sp, search) {
+  if (search.startsWith('#')) return /^#\d+$/.test(search) && Number(search.slice(1)) === sp.dex;
+  return normalizeSearch(sp.en).includes(search) || normalizeSearch(sp.fr).includes(search) ||
+    String(sp.dex ?? '').includes(search) || String(sp.dex ?? '').padStart(3, '0') === search;
+}
+
+function filteredPcList() {
+  const search = normalizeSearch(document.getElementById('pcSearch')?.value);
+  // A large PC can contain thousands of copies of the same species.
+  const matches = new Map();
+  let list = !search ? [...state.pokemons] : state.pokemons.filter(p => {
+    const en = p.species_en;
+    if (!matches.has(en)) matches.set(en, matchesSpecies(SPECIES_BY_EN[en] ?? { en, dex: p.dex }, search));
+    return matches.get(en) || (!search.startsWith('#') && p.nick && normalizeSearch(p.nick).includes(search));
+  });
 
   // Filter
   const filter = document.getElementById('pcFilter')?.value || 'all';
@@ -1382,8 +1398,8 @@ function renderPokemonGrid(forceRebuild = false) {
     teamIds.has(p.id), trainingIds.has(p.id), pensionIds.has(p.id),
   ]);
   const renderKey = JSON.stringify([
-    search, filter, sort, pcPage, totalPages, list.length, pcGridCols, pcGroupMode,
-    pcGroupSpecies, [..._pcSelectedGroups], state.settings?.spriteMode, visible,
+    search, filter, sort, pcPage, totalPages, list.length, state.pokemons.length, pcGridCols, pcGroupMode,
+    pcGroupSpecies, [..._pcSelectedGroups], state.lang, state.settings?.spriteMode, visible,
   ]);
   const needsRebuild = forceRebuild || renderKey !== _pcLastRenderKey;
 
@@ -1393,6 +1409,13 @@ function renderPokemonGrid(forceRebuild = false) {
     grid.title = _t(pcGroupMode ? 'pc_ctrl_click_species' : 'pc_ctrl_click');
     // Apply dynamic grid columns
     grid.style.gridTemplateColumns = `repeat(${pcGridCols}, 1fr)`;
+
+    const filtered = !!search || filter !== 'all';
+    const summary = document.getElementById('pcResults');
+    if (summary) summary.textContent = filtered ? _t('pc_matches', { n: list.length, total: state.pokemons.length }) : '';
+    const reset = document.getElementById('pcClearFilters');
+    if (reset) reset.hidden = !filtered;
+    const empty = filtered ? 'pc_no_result' : 'pc_no_pokemon';
 
     // Pagination (hidden in group mode)
     if (pagination) {
@@ -1420,7 +1443,7 @@ function renderPokemonGrid(forceRebuild = false) {
           ${hasFav  ? '<div style="position:absolute;top:2px;right:2px;font-size:9px;line-height:1">⭐</div>' : ''}
           ${hasShiny ? '<div style="position:absolute;top:2px;left:2px;font-size:9px;line-height:1">✨</div>' : ''}
         </div>`;
-      }).join('') || `<div style="color:var(--text-dim);padding:16px;grid-column:1/-1;text-align:center">${_t('pc_no_pokemon')}</div>`;
+      }).join('') || `<div style="color:var(--text-dim);padding:16px;grid-column:1/-1;text-align:center">${_t(empty)}</div>`;
 
       grid.querySelectorAll('.pc-group-card').forEach(el => {
         el.addEventListener('click', (e) => {
@@ -1449,7 +1472,7 @@ function renderPokemonGrid(forceRebuild = false) {
     } else {
       // ── Mode normal : une carte par Pokémon ───────────────────
       grid.innerHTML = pageList.map(p => _buildPCCard(p, teamIds, trainingIds, pensionIds)).join('')
-        || `<div style="color:var(--text-dim);padding:16px;grid-column:1/-1;text-align:center">${_t('pc_no_pokemon')}</div>`;
+        || `<div style="color:var(--text-dim);padding:16px;grid-column:1/-1;text-align:center">${_t(empty)}</div>`;
       grid.querySelectorAll('.pc-pokemon').forEach(el => _bindPCCardListeners(el));
     }
 
@@ -3310,7 +3333,7 @@ function renderPokedexTab() {
   }
 
   // ── Build species pool ─────────────────────────────────────────
-  const search = document.getElementById('dexSearchInput')?.value?.toLowerCase() || '';
+  const search = normalizeSearch(document.getElementById('dexSearchInput')?.value);
 
   let pool;
   if (dexViewFilter === 'national' || dexViewFilter === 'shiny' || dexViewFilter === 'missing') {
@@ -3326,13 +3349,7 @@ function renderPokedexTab() {
     pool = POKEMON_GEN1.filter(sp => !sp.hidden && sp.dex >= 1 && sp.dex <= 151);
   }
 
-  // Text search
-  if (search) {
-    pool = pool.filter(sp =>
-      sp.en.includes(search) || sp.fr.toLowerCase().includes(search) ||
-      String(sp.dex).includes(search)
-    );
-  }
+  if (search) pool = pool.filter(sp => matchesSpecies(sp, search));
 
   // Predicate: is this entry "highlighted" by the current filter?
   function isHighlighted(sp) {
@@ -3376,7 +3393,7 @@ function renderPokedexTab() {
       ${hasShiny ? `<span class="dex-shiny-badge" title="${_t('pc_shiny_obtained_short')}">✨</span>` : ''}
       <div class="dex-number">#${String(sp.dex).padStart(3, '0')}</div>
     </div>`;
-  }).join('') : `<div style="color:var(--text-dim);font-size:9px;padding:16px;font-family:var(--font-pixel)">${_t('pc_no_result')}</div>`;
+  }).join('') : `<div style="grid-column:1/-1;text-align:center;color:var(--text-dim);font-size:9px;padding:16px;font-family:var(--font-pixel)">${_t('pc_no_result')}</div>`;
 
   // Délégation : un seul listener sur la grille, posé une fois pour toutes,
   // au lieu d'un par entrée réattaché à chaque rendu (le Pokédex national en

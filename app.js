@@ -1561,6 +1561,13 @@ function bindPcFilters() {
     if (activeTab === 'tabPC') { setPcPage(0); renderPokemonGrid(true); }
   });
   document.getElementById('pcFilter')?.addEventListener('change', refreshSelection);
+  document.getElementById('pcClearFilters')?.addEventListener('click', () => {
+    const search = document.getElementById('pcSearch');
+    search.value = '';
+    document.getElementById('pcFilter').value = 'all';
+    refreshSelection();
+    search.focus();
+  });
 }
 
 function bindInfoModalUi() {
