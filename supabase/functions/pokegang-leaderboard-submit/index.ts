@@ -147,5 +147,18 @@ serve(async (req: Request) => {
 
   if (error) return err('Erreur écriture leaderboard : ' + error.message, 500);
 
+  // Des lignes ont été reconstituées depuis les sauvegardes cloud (token
+  // `backfill_…`) pour les comptes absents du classement. Le token d'un joueur est
+  // propre à son navigateur : dès que son compte envoie sa vraie ligne, on retire
+  // la reconstituée pour qu'il n'apparaisse pas deux fois.
+  if (userId && !token.startsWith('backfill_')) {
+    const { error: cleanupError } = await serviceClient
+      .from('pokegang_leaderboard')
+      .delete()
+      .eq('user_id', userId)
+      .like('token', 'backfill\\_%'); // « _ » échappé : sinon joker SQL
+    if (cleanupError) console.error('backfill cleanup failed:', cleanupError.message);
+  }
+
   return json({ ok: true, _api_version: VERSION });
 });
