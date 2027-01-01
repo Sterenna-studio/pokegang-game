@@ -62,4 +62,11 @@ for (const pose of ['appear', 'hit', 'faint']) {
   assert.match(reduced[0], /animation-name:\s*combat\w+/);
 }
 
+// 5. Le combat automatique d'une zone passe par la même pose : playCombatHitEffect() avait été
+// supprimée en laissant deux appels, d'où des ReferenceError en production et aucun coup animé.
+const zoneSrc = await readFile(new URL('../modules/ui/zoneWindows.js', import.meta.url), 'utf8');
+assert.ok(!zoneSrc.includes('playCombatHitEffect'), 'no call to the removed hit helper');
+assert.equal([...zoneSrc.matchAll(/getSpriteMotion\(\)\.play\([^\n]*'hit'\)/g)].length, 2,
+  'auto-combat animates both sides through the hit pose');
+
 console.log('✓ combat pose CSS: no base animation on combat sprites, one animation per pose');

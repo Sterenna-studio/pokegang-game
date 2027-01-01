@@ -3087,8 +3087,8 @@ function playAutoCombatVisual(zoneId, spawnObj, combatAgents, win) {
     spawnEl.style.animation = 'none';
     spawnEl.style.opacity = '1';
 
-    queueTimer(() => playCombatHitEffect(lock.enemySpriteEl || spawnEl, queueTimer), 320);
-    queueTimer(() => playCombatHitEffect(lock.playerSpriteEl || playerAnchorEl, queueTimer), 620);
+    queueTimer(() => getSpriteMotion().play(lock.enemySpriteEl || spawnEl, 'hit'), 320);
+    queueTimer(() => getSpriteMotion().play(lock.playerSpriteEl || playerAnchorEl, 'hit'), 620);
     queueTimer(() => {
       spawnEl.classList.remove('zone-spawn-battle');
       spawnEl.classList.add(win ? 'caught' : 'failed');
