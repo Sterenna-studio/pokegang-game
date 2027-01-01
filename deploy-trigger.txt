@@ -4,6 +4,6 @@ Auto-updated on every commit by .githooks/pre-commit.
 Garantit qu'un marqueur horodaté est présent dans chaque commit
 et que le workflow GitHub Actions se déclenche.
 
-Last update : 2027-01-01 22:09:46 +0100
-Branch      : fix/zone-auto-combat-hit
-Previous sha: 81b07fa
+Last update : 2027-01-01 22:16:15 +0100
+Branch      : HEAD
+Previous sha: 7744cb5
